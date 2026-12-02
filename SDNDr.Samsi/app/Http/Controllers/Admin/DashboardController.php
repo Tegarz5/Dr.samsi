@@ -14,7 +14,7 @@ class DashboardController extends Controller
         $totalGuru     = DB::table('users')->where('role', 'guru')->count();
         $totalRombel   = DB::table('users')->where('role', 'siswa')->whereNotNull('kelas_jabatan')->distinct('kelas_jabatan')->count('kelas_jabatan');
         $uploadPending = DB::table('upload_nilai')->where('status', 'menunggu')->count();
-        $evalBaru      = DB::table('evaluasi_guru')->count();
+        $evalBaru      = DB::table('evaluasi')->where('status', 'menunggu')->count();
 
         try {
             $uploadTerbaru = UploadNilai::with('guru')

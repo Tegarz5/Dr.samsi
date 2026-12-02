@@ -7,29 +7,36 @@ use Illuminate\Database\Eloquent\Model;
 class Absensi extends Model
 {
     protected $table = 'absensi';
+    protected $primaryKey = 'id_absensi';
+
+    const CREATED_AT = 'created_at';
+    const UPDATED_AT = null;
 
     protected $fillable = [
-        'siswa_id', 'kelas', 'tanggal', 'bulan',
-        'semester', 'status', 'keterangan', 'dicatat_oleh',
+        'id_target',
+        'id_guru_penginput',
+        'tanggal',
+        'status',
+        'keterangan',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
     ];
 
-    // Relasi
-    public function siswa()    { return $this->belongsTo(Siswa::class, 'siswa_id'); }
-    public function pencatat() { return $this->belongsTo(User::class,  'dicatat_oleh'); }
-
-    // Scope filter bulan
-    public function scopeBulan($query, $bulan)
+    /**
+     * Relasi ke user target (siswa yang diabsen).
+     */
+    public function siswa()
     {
-        return $query->where('bulan', $bulan);
+        return $this->belongsTo(User::class, 'id_target', 'id_user');
     }
 
-    // Scope filter kelas
-    public function scopeKelas($query, $kelas)
+    /**
+     * Relasi ke user penginput (admin/guru yang mencatat).
+     */
+    public function pencatat()
     {
-        return $query->where('kelas', $kelas);
+        return $this->belongsTo(User::class, 'id_guru_penginput', 'id_user');
     }
 }

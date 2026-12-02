@@ -9,34 +9,43 @@ class Arsip extends Model
     protected $table = 'arsip';
 
     protected $fillable = [
-        'judul', 'jenis', 'kelas', 'semester', 'tahun_ajaran',
-        'nama_file', 'path_file', 'ukuran_file', 'format_file',
-        'keterangan', 'diarsip_oleh',
+        'judul',
+        'jenis',
+        'kelas',
+        'semester',
+        'tahun_ajaran',
+        'nama_file',
+        'path_file',
+        'ukuran_file',
+        'format_file',
+        'keterangan',
+        'diarsip_oleh',
     ];
 
-    // Relasi
-    public function pengarsip() { return $this->belongsTo(User::class, 'diarsip_oleh'); }
+    public function pengarsip()
+    {
+        return $this->belongsTo(User::class, 'diarsip_oleh', 'id_user');
+    }
 
-    // Ikon berdasarkan format file
     public function getIkonFormatAttribute()
     {
-        return match(strtoupper($this->format_file)) {
-            'PDF'  => 'fa-file-pdf-o',
+        return match (strtoupper((string) $this->format_file)) {
+            'PDF'        => 'fa-file-pdf-o',
             'XLSX', 'XLS' => 'fa-file-excel-o',
-            'ZIP'  => 'fa-file-archive-o',
+            'ZIP'        => 'fa-file-archive-o',
             'DOCX', 'DOC' => 'fa-file-word-o',
-            default => 'fa-file-o',
+            default      => 'fa-file-o',
         };
     }
 
     public function getWarnaFormatAttribute()
     {
-        return match(strtoupper($this->format_file)) {
-            'PDF'  => '#c62828',
+        return match (strtoupper((string) $this->format_file)) {
+            'PDF'        => '#c62828',
             'XLSX', 'XLS' => '#2e7d32',
-            'ZIP'  => '#6a1b9a',
+            'ZIP'        => '#6a1b9a',
             'DOCX', 'DOC' => '#1565c0',
-            default => '#888',
+            default      => '#888',
         };
     }
 }

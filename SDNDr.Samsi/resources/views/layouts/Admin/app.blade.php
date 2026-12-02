@@ -533,6 +533,171 @@
 
             .topbar-date { display: none; }
         }
+
+        /* ===================== THEMED POPUP & TOAST ===================== */
+        @keyframes adminToastIn {
+            from { opacity: 0; transform: translateY(-18px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes adminDialogIn {
+            from { opacity: 0; transform: scale(0.92) translateY(8px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes adminToastProgress {
+            from { width: 100%; }
+            to   { width: 0%; }
+        }
+
+        .admin-toast-container {
+            position: fixed;
+            top: 78px;
+            right: 24px;
+            z-index: 10050;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 420px;
+            width: calc(100vw - 32px);
+            pointer-events: none;
+        }
+
+        .admin-toast {
+            pointer-events: auto;
+            background: #FFFFFF;
+            border-radius: 14px;
+            box-shadow: 0 14px 36px rgba(139, 0, 0, 0.16), 0 4px 14px rgba(0, 0, 0, 0.08);
+            border: 1px solid #F0E0E0;
+            border-left: 5px solid #CC0000;
+            overflow: hidden;
+            animation: adminToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .admin-toast.toast-success { border-left-color: #2e7d32; }
+        .admin-toast.toast-error   { border-left-color: #CC0000; }
+        .admin-toast.toast-info    { border-left-color: #FFD700; }
+
+        .admin-toast-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 16px;
+        }
+
+        .admin-toast-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .toast-success .admin-toast-icon { background: #e8f5e9; color: #2e7d32; }
+        .toast-error   .admin-toast-icon { background: #ffebee; color: #CC0000; }
+        .toast-info    .admin-toast-icon { background: #FFF8E1; color: #8B0000; }
+
+        .admin-toast-content { flex: 1; min-width: 0; }
+        .admin-toast-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1a1a1a;
+            margin-bottom: 2px;
+        }
+        .admin-toast-msg {
+            font-size: 12.5px;
+            color: #555;
+            line-height: 1.45;
+            word-wrap: break-word;
+        }
+        .admin-toast-close {
+            background: none;
+            border: none;
+            color: #aaa;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+        .admin-toast-close:hover { color: #CC0000; }
+
+        .admin-toast-bar {
+            height: 3px;
+            width: 100%;
+            background: #f3f3f3;
+        }
+        .admin-toast-bar-fill {
+            height: 100%;
+            animation: adminToastProgress 4.5s linear forwards;
+        }
+        .toast-success .admin-toast-bar-fill { background: #2e7d32; }
+        .toast-error   .admin-toast-bar-fill { background: #CC0000; }
+        .toast-info    .admin-toast-bar-fill { background: #FFD700; }
+
+        /* Themed Confirm / Alert Modal */
+        .admin-dialog-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 10, 10, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 10060;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .admin-dialog-box {
+            background: #FFFFFF;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 440px;
+            overflow: hidden;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+            border-top: 5px solid #CC0000;
+            animation: adminDialogIn 0.22s ease-out forwards;
+        }
+        .admin-dialog-box.type-gold   { border-top-color: #FFD700; }
+        .admin-dialog-box.type-info   { border-top-color: #CC0000; }
+        .admin-dialog-box.type-danger { border-top-color: #c62828; }
+        .admin-dialog-inner {
+            padding: 26px 26px 22px;
+        }
+        .admin-dialog-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+        .admin-dialog-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .type-danger .admin-dialog-icon { background: #ffebee; color: #c62828; }
+        .type-gold   .admin-dialog-icon { background: #FFF8E1; color: #8B0000; border: 1px solid #FFE082; }
+        .type-info   .admin-dialog-icon { background: #FFF5F5; color: #CC0000; }
+        .admin-dialog-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            color: #1a1a1a;
+        }
+        .admin-dialog-msg {
+            font-size: 13.5px;
+            color: #555;
+            line-height: 1.6;
+            margin: 0 0 22px;
+        }
+        .admin-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
@@ -553,7 +718,7 @@
 
         <!-- Menu Utama -->
         <div class="sidebar-label">Menu Utama</div>
-        <ul class="sidebar-nav">
+        <ul class="sidebar-nav" style="flex:0 0 auto;">
             <li>
                 <a href="{{ route('admin.dashboard') }}"
                    class="{{ request()->is('admin') || request()->routeIs('admin.dashboard') ? 'active' : '' }}">
@@ -563,15 +728,30 @@
             </li>
         </ul>
 
+        @php
+            try {
+                $notifEvaluasiSidebar = \App\Models\Evaluasi::where('status', 'menunggu')->count();
+            } catch (\Throwable $e) {
+                $notifEvaluasiSidebar = 0;
+            }
+            try {
+                $notifNilaiSidebar = \App\Models\UploadNilai::where('status', 'menunggu')->count();
+            } catch (\Throwable $e) {
+                $notifNilaiSidebar = 0;
+            }
+        @endphp
+
         <!-- Menu Akademik -->
         <div class="sidebar-label">Akademik</div>
-        <ul class="sidebar-nav">
+        <ul class="sidebar-nav" style="flex:0 0 auto;">
             <li>
                 <a href="{{ route('admin.evaluasi') }}"
                    class="{{ request()->routeIs('admin.evaluasi*') ? 'active' : '' }}">
                     <i class="fa fa-clipboard"></i>
                     Form Evaluasi
-                    <span class="badge-count">3</span>
+                    @if($notifEvaluasiSidebar > 0)
+                        <span class="badge-count">{{ $notifEvaluasiSidebar }}</span>
+                    @endif
                 </a>
             </li>
             <li>
@@ -579,7 +759,9 @@
                    class="{{ request()->routeIs('admin.nilai*') ? 'active' : '' }}">
                     <i class="fa fa-graduation-cap"></i>
                     Pengelolaan Nilai
-                    <span class="badge-count">5</span>
+                    @if($notifNilaiSidebar > 0)
+                        <span class="badge-count">{{ $notifNilaiSidebar }}</span>
+                    @endif
                 </a>
             </li>
             <li>
@@ -594,6 +776,25 @@
                    class="{{ request()->routeIs('admin.arsip*') ? 'active' : '' }}">
                     <i class="fa fa-archive"></i>
                     Pengarsipan
+                </a>
+            </li>
+        </ul>
+
+        <!-- Menu Manajemen -->
+        <div class="sidebar-label">Manajemen</div>
+        <ul class="sidebar-nav">
+            <li>
+                <a href="{{ route('admin.users') }}"
+                   class="{{ request()->routeIs('admin.users*') ? 'active' : '' }}">
+                    <i class="fa fa-users"></i>
+                    Kelola User
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('admin.mapel') }}"
+                   class="{{ request()->routeIs('admin.mapel*') ? 'active' : '' }}">
+                    <i class="fa fa-book"></i>
+                    Mata Pelajaran
                 </a>
             </li>
         </ul>
@@ -688,6 +889,28 @@
         </div>
     </div>
 
+    <!-- Floating Themed Toast Container -->
+    <div class="admin-toast-container" id="adminToastContainer"></div>
+
+    <!-- Themed Confirm / Alert Dialog -->
+    <div class="admin-dialog-backdrop" id="adminThemedDialog" onclick="if(event.target===this) closeAdminDialog();">
+        <div class="admin-dialog-box type-danger" id="adminDialogBox">
+            <div class="admin-dialog-inner">
+                <div class="admin-dialog-head">
+                    <div class="admin-dialog-icon" id="adminDialogIcon">
+                        <i class="fa fa-exclamation-triangle"></i>
+                    </div>
+                    <h4 class="admin-dialog-title" id="adminDialogTitle">Konfirmasi</h4>
+                </div>
+                <p class="admin-dialog-msg" id="adminDialogMsg"></p>
+                <div class="admin-dialog-actions">
+                    <button type="button" class="btn-admin-secondary" id="adminDialogCancelBtn" onclick="closeAdminDialog()">Batal</button>
+                    <button type="button" class="btn-admin-primary" id="adminDialogConfirmBtn">Ya, Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @include('layouts.Frontend.scripts')
 
     <script>
@@ -718,6 +941,172 @@
                 overlay.classList.remove('show');
             });
         }
+
+        // Themed Floating Toast Notification
+        function showAdminToast(message, type, title) {
+            var container = document.getElementById('adminToastContainer');
+            if (!container || !message) return;
+
+            type = type || 'success';
+            var defaultTitles = {
+                success: 'Berhasil!',
+                error:   'Perhatian!',
+                info:    'Informasi'
+            };
+            var iconClasses = {
+                success: 'fa-check-circle',
+                error:   'fa-exclamation-circle',
+                info:    'fa-info-circle'
+            };
+
+            var toast = document.createElement('div');
+            toast.className = 'admin-toast toast-' + type;
+
+            var body = document.createElement('div');
+            body.className = 'admin-toast-body';
+
+            var iconWrap = document.createElement('div');
+            iconWrap.className = 'admin-toast-icon';
+            var iconEl = document.createElement('i');
+            iconEl.className = 'fa ' + (iconClasses[type] || 'fa-info-circle');
+            iconWrap.appendChild(iconEl);
+
+            var content = document.createElement('div');
+            content.className = 'admin-toast-content';
+            var titleEl = document.createElement('div');
+            titleEl.className = 'admin-toast-title';
+            titleEl.textContent = title || defaultTitles[type] || 'Notifikasi';
+            var msgEl = document.createElement('div');
+            msgEl.className = 'admin-toast-msg';
+            msgEl.textContent = message;
+            content.appendChild(titleEl);
+            content.appendChild(msgEl);
+
+            var closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'admin-toast-close';
+            closeBtn.innerHTML = '&times;';
+            closeBtn.onclick = function() { dismissToast(toast); };
+
+            body.appendChild(iconWrap);
+            body.appendChild(content);
+            body.appendChild(closeBtn);
+
+            var bar = document.createElement('div');
+            bar.className = 'admin-toast-bar';
+            var barFill = document.createElement('div');
+            barFill.className = 'admin-toast-bar-fill';
+            bar.appendChild(barFill);
+
+            toast.appendChild(body);
+            toast.appendChild(bar);
+            container.appendChild(toast);
+
+            setTimeout(function() { dismissToast(toast); }, 4500);
+        }
+
+        function dismissToast(toast) {
+            if (!toast || toast.dataset.closing) return;
+            toast.dataset.closing = '1';
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-10px)';
+            setTimeout(function() {
+                if (toast.parentNode) toast.parentNode.removeChild(toast);
+            }, 250);
+        }
+
+        // Themed Confirm & Alert Dialog
+        var _adminDialogCallback = null;
+
+        function closeAdminDialog() {
+            var backdrop = document.getElementById('adminThemedDialog');
+            if (backdrop) backdrop.style.display = 'none';
+            _adminDialogCallback = null;
+        }
+
+        function adminConfirm(opts) {
+            opts = opts || {};
+            var backdrop   = document.getElementById('adminThemedDialog');
+            var box        = document.getElementById('adminDialogBox');
+            var iconWrap   = document.getElementById('adminDialogIcon');
+            var titleEl    = document.getElementById('adminDialogTitle');
+            var msgEl      = document.getElementById('adminDialogMsg');
+            var cancelBtn  = document.getElementById('adminDialogCancelBtn');
+            var confirmBtn = document.getElementById('adminDialogConfirmBtn');
+
+            var type = opts.type || 'danger';
+            box.className = 'admin-dialog-box type-' + type;
+
+            if (type === 'gold') {
+                iconWrap.innerHTML = '<i class="fa fa-check-circle"></i>';
+                confirmBtn.className = 'btn-admin-gold';
+            } else if (type === 'info') {
+                iconWrap.innerHTML = '<i class="fa fa-info-circle"></i>';
+                confirmBtn.className = 'btn-admin-primary';
+            } else {
+                iconWrap.innerHTML = '<i class="fa fa-exclamation-triangle"></i>';
+                confirmBtn.className = 'btn-admin-primary';
+            }
+
+            titleEl.textContent   = opts.title || 'Konfirmasi Tindakan';
+            msgEl.textContent     = opts.message || 'Apakah Anda yakin ingin melanjutkan?';
+            confirmBtn.textContent = opts.confirmText || 'Ya, Lanjutkan';
+            cancelBtn.style.display = 'inline-flex';
+            cancelBtn.textContent   = opts.cancelText || 'Batal';
+
+            _adminDialogCallback = opts.onConfirm || null;
+            confirmBtn.onclick = function() {
+                var cb = _adminDialogCallback;
+                closeAdminDialog();
+                if (typeof cb === 'function') cb();
+            };
+
+            backdrop.style.display = 'flex';
+        }
+
+        function adminAlert(opts) {
+            if (typeof opts === 'string') {
+                opts = { message: opts };
+            }
+            opts = opts || {};
+            var backdrop   = document.getElementById('adminThemedDialog');
+            var box        = document.getElementById('adminDialogBox');
+            var iconWrap   = document.getElementById('adminDialogIcon');
+            var titleEl    = document.getElementById('adminDialogTitle');
+            var msgEl      = document.getElementById('adminDialogMsg');
+            var cancelBtn  = document.getElementById('adminDialogCancelBtn');
+            var confirmBtn = document.getElementById('adminDialogConfirmBtn');
+
+            box.className = 'admin-dialog-box type-info';
+            iconWrap.innerHTML = '<i class="fa fa-info-circle"></i>';
+            titleEl.textContent    = opts.title || 'Informasi';
+            msgEl.textContent      = opts.message || '';
+            cancelBtn.style.display = 'none';
+            confirmBtn.className   = 'btn-admin-primary';
+            confirmBtn.textContent = 'Mengerti';
+            confirmBtn.onclick     = closeAdminDialog;
+
+            backdrop.style.display = 'flex';
+        }
+
+        function adminConfirmForm(formEl, opts) {
+            opts = opts || {};
+            opts.onConfirm = function() { formEl.submit(); };
+            adminConfirm(opts);
+            return false;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            @if(session('success'))
+                showAdminToast(@json(session('success')), 'success', 'Berhasil!');
+            @endif
+            @if(session('error'))
+                showAdminToast(@json(session('error')), 'error', 'Gagal / Perhatian');
+            @endif
+            @if($errors->any())
+                showAdminToast(@json($errors->first()), 'error', 'Validasi Gagal');
+            @endif
+        });
     </script>
 </body>
 </html>

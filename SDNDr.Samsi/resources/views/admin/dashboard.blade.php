@@ -5,47 +5,33 @@
 
 @section('content')
 @php
-    $totalSiswaVal    = isset($totalSiswa) && $totalSiswa > 0 ? $totalSiswa : 520;
-    $totalGuruVal     = isset($totalGuru) && $totalGuru > 0 ? $totalGuru : 32;
-    $totalRombelVal   = isset($totalRombel) && $totalRombel > 0 ? $totalRombel : 18;
-    $uploadPendingVal = isset($uploadPending) ? $uploadPending : 5;
-    $evalBaruVal      = isset($evalBaru) ? $evalBaru : 3;
+    $totalSiswaVal    = $totalSiswa ?? 0;
+    $totalGuruVal     = $totalGuru ?? 0;
+    $totalRombelVal   = $totalRombel ?? 0;
+    $uploadPendingVal = $uploadPending ?? 0;
+    $evalBaruVal      = $evalBaru ?? 0;
 
     $statsKartu = [
         ['label' => 'Total Siswa Aktif',    'nilai' => $totalSiswaVal,    'sub' => $totalRombelVal . ' Rombongan Belajar',    'icon' => 'fa-users',      'warna' => 'red'],
-        ['label' => 'Tenaga Pengajar',      'nilai' => $totalGuruVal,     'sub' => '28 PNS · 4 Honorer',                      'icon' => 'fa-id-badge',   'warna' => 'yellow'],
+        ['label' => 'Tenaga Pengajar',      'nilai' => $totalGuruVal,     'sub' => 'Guru aktif terdaftar',                     'icon' => 'fa-id-badge',   'warna' => 'yellow'],
         ['label' => 'Upload Nilai Pending', 'nilai' => $uploadPendingVal, 'sub' => 'Menunggu verifikasi admin',                'icon' => 'fa-upload',     'warna' => 'red'],
-        ['label' => 'Form Evaluasi Baru',   'nilai' => $evalBaruVal,      'sub' => 'Belum ditindaklanjuti',                    'icon' => 'fa-clipboard',  'warna' => 'yellow'],
+        ['label' => 'Form Evaluasi Baru',   'nilai' => $evalBaruVal,      'sub' => 'Belum disetujui',                          'icon' => 'fa-clipboard',  'warna' => 'yellow'],
     ];
 
     $itemsUpload = [];
     if (isset($uploadTerbaru) && count($uploadTerbaru) > 0) {
         foreach ($uploadTerbaru as $u) {
             $itemsUpload[] = [
-                'guru'    => is_object($u) ? ($u->guru->name ?? 'Guru') : $u['guru'],
+                'guru'    => is_object($u) ? ($u->guru->nama ?? 'Guru') : $u['guru'],
                 'kelas'   => is_object($u) ? $u->kelas : $u['kelas'],
                 'mapel'   => is_object($u) ? $u->mata_pelajaran : $u['mapel'],
                 'tanggal' => is_object($u) ? ($u->created_at ? $u->created_at->format('d M Y') : '-') : $u['tanggal'],
                 'status'  => is_object($u) ? ucfirst($u->status) : $u['status'],
             ];
         }
-    } else {
-        $itemsUpload = [
-            ['guru' => 'Aep Hidayat S.Pd.',      'kelas' => 'VI-A', 'mapel' => 'Matematika',         'tanggal' => '17 Nov 2026', 'status' => 'Menunggu'],
-            ['guru' => 'Siti Rahayu S.Pd.',      'kelas' => 'V-B',  'mapel' => 'Bahasa Indonesia',   'tanggal' => '16 Nov 2026', 'status' => 'Menunggu'],
-            ['guru' => 'Dedi Supriatna M.Pd.',   'kelas' => 'IV-A', 'mapel' => 'IPAS',               'tanggal' => '15 Nov 2026', 'status' => 'Menunggu'],
-            ['guru' => 'Rina Marlina S.Pd.',     'kelas' => 'III-B','mapel' => 'Pendidikan Agama',   'tanggal' => '14 Nov 2026', 'status' => 'Diterima'],
-            ['guru' => 'Hendra Gunawan S.Pd.',   'kelas' => 'II-A', 'mapel' => 'SBdP',               'tanggal' => '13 Nov 2026', 'status' => 'Ditolak'],
-        ];
     }
 
-    $agendaAdmin = isset($agenda) && count($agenda) > 0 ? $agenda : [
-        ['tgl' => '20 Nov 2026', 'judul' => 'Rapat Koordinasi Persiapan PAS Ganjil'],
-        ['tgl' => '25 Nov 2026', 'judul' => 'Upacara Peringatan Hari Guru Nasional'],
-        ['tgl' => '30 Nov 2026', 'judul' => 'Pengumpulan Berkas Evaluasi Semester'],
-        ['tgl' => '15 Des 2026', 'judul' => 'Batas Akhir Input Nilai Rapor Kelas I–VI'],
-        ['tgl' => '20 Des 2026', 'judul' => 'Pembagian Rapor Semester Ganjil'],
-    ];
+    $agendaAdmin = $agenda ?? [];
 @endphp
 
 {{-- Page Header --}}
@@ -60,11 +46,25 @@
     </div>
 </div>
 
-{{-- Alert Notifikasi --}}
+{{-- Alert Notifikasi (hanya tampil jika ada data baru yang menunggu) --}}
+@if($uploadPendingVal > 0 || $evalBaruVal > 0)
 <div class="admin-alert info">
     <i class="fa fa-bell" style="color:#FFD700; font-size:16px; margin-top:1px;"></i>
-    <span>Terdapat <strong>5 permintaan upload nilai</strong> dari guru yang belum diverifikasi dan <strong>3 form evaluasi</strong> baru yang menunggu tindak lanjut.</span>
+    <span>
+        Terdapat
+        @if($uploadPendingVal > 0)
+            <strong>{{ $uploadPendingVal }} permintaan upload nilai</strong> dari guru yang belum diverifikasi
+        @endif
+        @if($uploadPendingVal > 0 && $evalBaruVal > 0)
+            dan
+        @endif
+        @if($evalBaruVal > 0)
+            <strong>{{ $evalBaruVal }} form evaluasi</strong> baru yang menunggu persetujuan
+        @endif
+        .
+    </span>
 </div>
+@endif
 
 {{-- Kartu Statistik --}}
 <div class="row">
@@ -113,7 +113,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($itemsUpload as $item)
+                        @forelse ($itemsUpload as $item)
                         <tr>
                             <td style="font-weight:600; color:#1a1a1a;">{{ $item['guru'] }}</td>
                             <td><span style="background:#FFF5F5; color:#CC0000; padding:3px 10px; border-radius:12px; font-weight:700; font-size:12px;">{{ $item['kelas'] }}</span></td>
@@ -132,7 +132,13 @@
                                 @endif
                             </td>
                         </tr>
-                        @endforeach
+                        @empty
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding:24px 12px; color:#999;">
+                                Belum ada permintaan upload nilai dari guru.
+                            </td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>

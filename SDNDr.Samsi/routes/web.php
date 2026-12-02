@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\EvaluasiController;
 use App\Http\Controllers\Admin\NilaiController;
 use App\Http\Controllers\Admin\AbsensiController;
 use App\Http\Controllers\Admin\ArsipController;
+use App\Http\Controllers\Admin\MataPelajaranController;
+use App\Http\Controllers\Admin\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -194,4 +196,18 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::put('arsip/{id}', [ArsipController::class, 'update'])->name('arsip.update');
     Route::get('arsip/{id}/download', [ArsipController::class, 'download'])->name('arsip.download');
     Route::delete('arsip/{id}', [ArsipController::class, 'destroy'])->name('arsip.destroy');
+
+    // Manajemen User (CRUD)
+    Route::get('users', [UserController::class, 'index'])->name('users');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::put('users/{id}', [UserController::class, 'update'])->name('users.update');
+    Route::post('users/{id}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    Route::delete('users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Mata Pelajaran (CRUD)
+    Route::get('mata-pelajaran', [MataPelajaranController::class, 'index'])->name('mapel');
+    Route::post('mata-pelajaran', [MataPelajaranController::class, 'store'])->name('mapel.store');
+    Route::put('mata-pelajaran/{id}', [MataPelajaranController::class, 'update'])->name('mapel.update');
+    Route::post('mata-pelajaran/{id}/toggle-status', [MataPelajaranController::class, 'toggleStatus'])->name('mapel.toggle-status');
+    Route::delete('mata-pelajaran/{id}', [MataPelajaranController::class, 'destroy'])->name('mapel.destroy');
 });

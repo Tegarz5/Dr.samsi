@@ -216,12 +216,12 @@
                         <i class="fa fa-download"></i> Unduh File
                     </a>
                 @else
-                    <button type="button" onclick="alert('File demo: {{ $upload['file'] }}')" class="btn-admin-secondary" style="font-size:12px; padding:7px 12px; flex:1; justify-content:center;">
+                    <button type="button" onclick="adminAlert({ title: 'Berkas Tidak Tersedia', message: 'File tidak ditemukan: {{ addslashes($upload['file']) }}' })" class="btn-admin-secondary" style="font-size:12px; padding:7px 12px; flex:1; justify-content:center;">
                         <i class="fa fa-download"></i> Unduh File
                     </button>
                 @endif
 
-                <form action="{{ route('admin.nilai.upload.destroy', $upload['raw_id']) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus riwayat upload nilai ini?');">
+                <form action="{{ route('admin.nilai.upload.destroy', $upload['raw_id']) }}" method="POST" style="display:inline;" onsubmit="return adminConfirmForm(this, { title: 'Hapus Riwayat Upload', message: 'Apakah Anda yakin ingin menghapus riwayat upload nilai ini?', confirmText: 'Ya, Hapus', type: 'danger' });">
                     @csrf
                     @method('DELETE')
                     <button type="submit" style="background:#FFF0F0; color:#c62828; border:1px solid #FFCDD2; border-radius:8px; padding:7px 10px; font-size:12px; cursor:pointer;" title="Hapus Pengajuan">
@@ -261,15 +261,20 @@
 
 <script>
 function prosesUploadAction(rawId, status) {
-    var label = status === 'diterima' ? 'menerima' : 'menolak';
-    var catatan = prompt('Konfirmasi ' + label + ' upload nilai ini.\nMasukkan catatan untuk guru (opsional):');
-    if (catatan !== null) {
-        var form = document.getElementById('formProsesUpload');
-        form.action = '{{ url("admin/nilai/upload") }}/' + rawId + '/proses';
-        document.getElementById('inputStatusUpload').value = status;
-        document.getElementById('inputCatatanUpload').value = catatan;
-        form.submit();
-    }
+    var label = status === 'diterima' ? 'Menyetujui' : 'Menolak';
+    adminConfirm({
+        title: label + ' Upload Nilai',
+        message: 'Apakah Anda yakin ingin ' + (status === 'diterima' ? 'menerima' : 'menolak') + ' pengajuan upload nilai ini?',
+        confirmText: status === 'diterima' ? 'Ya, Terima' : 'Ya, Tolak',
+        type: status === 'diterima' ? 'gold' : 'danger',
+        onConfirm: function() {
+            var form = document.getElementById('formProsesUpload');
+            form.action = '{{ url("admin/nilai/upload") }}/' + rawId + '/proses';
+            document.getElementById('inputStatusUpload').value = status;
+            document.getElementById('inputCatatanUpload').value = '';
+            form.submit();
+        }
+    });
 }
 </script>
 @endsection

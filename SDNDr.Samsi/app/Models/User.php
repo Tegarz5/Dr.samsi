@@ -16,6 +16,7 @@ class User extends Authenticatable
     protected $fillable = [
         'nama', 'username', 'password',
         'role', 'kelas_jabatan',
+        'nip', 'nisn', 'jabatan', 'foto', 'is_active',
     ];
 
     public function getIdAttribute()
