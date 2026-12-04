@@ -27,15 +27,26 @@ class AuthController extends Controller
             'username' => 'required|string',
             'password' => 'required|string',
         ], [
-            'username.required' => 'Username wajib diisi.',
+            'username.required' => 'Email / NIP / NISN wajib diisi.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        $user = User::where('username', trim($request->input('username')))->first();
+        $login = trim($request->input('username'));
+        $user = User::where('email', $login)
+            ->orWhere('username', $login)
+            ->orWhere('nisn', $login)
+            ->orWhere('nip', $login)
+            ->first();
 
         if (!$user) {
             return back()
-                ->withErrors(['login' => 'Username tidak ditemukan.'])
+                ->withErrors(['login' => 'Akun tidak ditemukan.'])
+                ->withInput($request->only('username'));
+        }
+
+        if (!$user->is_active) {
+            return back()
+                ->withErrors(['login' => 'Akun Anda sedang dinonaktifkan. Hubungi Administrator.'])
                 ->withInput($request->only('username'));
         }
 
@@ -51,11 +62,15 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $request->session()->put([
-            'id_user'       => $user->id_user,
-            'nama'          => $user->nama,
-            'username'      => $user->username,
+            'id'            => $user->id,
+            'id_user'       => $user->id,
+            'name'          => $user->name,
+            'nama'          => $user->name,
+            'email'         => $user->email,
+            'username'      => $user->email,
             'role'          => $user->role,
-            'kelas_jabatan' => $user->kelas_jabatan,
+            'jabatan'       => $user->jabatan,
+            'kelas_jabatan' => $user->jabatan,
         ]);
 
         switch ($user->role) {

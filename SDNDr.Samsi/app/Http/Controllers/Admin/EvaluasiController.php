@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Evaluasi;
 use App\Models\MataPelajaran;
+use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -37,7 +38,7 @@ class EvaluasiController extends Controller
                   ->orWhere('jenis_evaluasi', 'like', '%' . $keyword . '%')
                   ->orWhere('deskripsi', 'like', '%' . $keyword . '%')
                   ->orWhereHas('guru', function ($qg) use ($keyword) {
-                      $qg->where('nama', 'like', '%' . $keyword . '%');
+                      $qg->where('name', 'like', '%' . $keyword . '%');
                   });
             });
         }
@@ -50,15 +51,14 @@ class EvaluasiController extends Controller
 
         $daftarGuru = User::guru()
             ->where('is_active', true)
-            ->orderBy('nama')
+            ->orderBy('name')
             ->get();
 
-        $kelasSiswa = User::murid()
-            ->where('is_active', true)
-            ->whereNotNull('kelas_jabatan')
-            ->where('kelas_jabatan', '!=', '')
+        $kelasSiswa = Siswa::where('is_active', true)
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
             ->distinct()
-            ->pluck('kelas_jabatan');
+            ->pluck('kelas');
 
         $kelasEvaluasi = Evaluasi::distinct()->pluck('kelas');
 
@@ -115,7 +115,7 @@ class EvaluasiController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'guru_id'        => 'required|integer|exists:users,id_user',
+            'guru_id'        => 'required|integer|exists:users,id',
             'kelas'          => 'required|string|max:50',
             'mata_pelajaran' => 'required|string|max:100',
             'jenis_evaluasi' => 'required|string|max:100',
@@ -133,7 +133,7 @@ class EvaluasiController extends Controller
             'jumlah_siswa.min'        => 'Jumlah siswa minimal 1.',
         ]);
 
-        $guru = User::guru()->where('id_user', $validated['guru_id'])->first();
+        $guru = User::guru()->where('id', $validated['guru_id'])->first();
         if (!$guru) {
             return redirect()->back()
                 ->withInput()
@@ -141,7 +141,7 @@ class EvaluasiController extends Controller
         }
 
         Evaluasi::create([
-            'guru_id'        => $guru->id_user,
+            'guru_id'        => $guru->id,
             'kelas'          => trim($validated['kelas']),
             'mata_pelajaran' => trim($validated['mata_pelajaran']),
             'jenis_evaluasi' => trim($validated['jenis_evaluasi']),
@@ -163,7 +163,7 @@ class EvaluasiController extends Controller
         $evaluasi = Evaluasi::findOrFail($id);
 
         $validated = $request->validate([
-            'guru_id'        => 'required|integer|exists:users,id_user',
+            'guru_id'        => 'required|integer|exists:users,id',
             'kelas'          => 'required|string|max:50',
             'mata_pelajaran' => 'required|string|max:100',
             'jenis_evaluasi' => 'required|string|max:100',
@@ -182,7 +182,7 @@ class EvaluasiController extends Controller
             'status.in'               => 'Status hanya boleh Menunggu atau Disetujui.',
         ]);
 
-        $adminId = auth()->user()->id_user ?? auth()->id();
+        $adminId = auth()->id();
 
         $dataUpdate = [
             'guru_id'        => (int) $validated['guru_id'],

@@ -171,7 +171,7 @@ class DatabaseSeeder extends Seeder
             ['kelas' => 'Kelas IV-A',  'mata_pelajaran' => 'IPAS',             'jenis_evaluasi' => 'Evaluasi Projek P5', 'jumlah_siswa' => 29, 'status' => 'menunggu'],
             ['kelas' => 'Kelas III-B', 'mata_pelajaran' => 'Pendidikan Agama', 'jenis_evaluasi' => 'Evaluasi Harian',    'jumlah_siswa' => 28, 'status' => 'disetujui'],
             ['kelas' => 'Kelas II-A',  'mata_pelajaran' => 'SBdP',             'jenis_evaluasi' => 'Evaluasi Harian',    'jumlah_siswa' => 27, 'status' => 'disetujui'],
-            ['kelas' => 'Kelas I-A',   'mata_pelajaran' => 'Matematika',       'jenis_evaluasi' => 'Evaluasi Harian',    'jumlah_siswa' => 26, 'status' => 'ditolak'],
+            ['kelas' => 'Kelas I-A',   'mata_pelajaran' => 'Matematika',       'jenis_evaluasi' => 'Evaluasi Harian',    'jumlah_siswa' => 26, 'status' => 'menunggu'],
         ];
 
         foreach ($evaluasis as $e) {

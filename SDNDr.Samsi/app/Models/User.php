@@ -10,18 +10,31 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $primaryKey = 'id_user';
-    public $timestamps = false;
+    protected $primaryKey = 'id';
 
     protected $fillable = [
-        'nama', 'username', 'password',
-        'role', 'kelas_jabatan',
-        'nip', 'nisn', 'jabatan', 'foto', 'is_active',
+        'name', 'email', 'username', 'password',
+        'role', 'nip', 'nisn', 'jabatan', 'mapel_id', 'kelas_diajar', 'foto', 'is_active',
     ];
 
-    public function getIdAttribute()
+    public function getIdUserAttribute()
     {
-        return $this->attributes[$this->getKeyName()] ?? $this->attributes['id_user'] ?? $this->attributes['id'] ?? null;
+        return $this->attributes['id'] ?? $this->attributes['id_user'] ?? null;
+    }
+
+    public function getNamaAttribute()
+    {
+        return $this->attributes['name'] ?? $this->attributes['nama'] ?? null;
+    }
+
+    public function getUsernameAttribute($value = null)
+    {
+        return $value ?: ($this->attributes['email'] ?? null);
+    }
+
+    public function getKelasJabatanAttribute()
+    {
+        return $this->attributes['jabatan'] ?? $this->attributes['kelas_jabatan'] ?? null;
     }
 
     protected $hidden = [
@@ -32,6 +45,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active'         => 'boolean',
+        'kelas_diajar'      => 'array',
     ];
 
     // Scopes
@@ -46,6 +60,8 @@ class User extends Authenticatable
     public function isKepsek() { return $this->role === 'kepala_sekolah'; }
 
     // Relasi
+    public function mapel()       { return $this->belongsTo(MataPelajaran::class, 'mapel_id'); }
+    public function waliKelasDi() { return $this->hasMany(Kelas::class, 'wali_kelas_id'); }
     public function evaluasi()    { return $this->hasMany(Evaluasi::class, 'guru_id'); }
     public function uploadNilai() { return $this->hasMany(UploadNilai::class, 'guru_id'); }
     public function nilai()       { return $this->hasMany(Nilai::class, 'guru_id'); }

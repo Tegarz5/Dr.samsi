@@ -164,17 +164,17 @@
                 @endphp
                 <tr>
                     <td style="color:#aaa; font-size:12px;">{{ ($dataNilai->firstItem() ?? 1) + $i }}</td>
-                    <td style="font-size:12px; color:#888;">{{ $siswaN->nisn ?: ($siswaN->username ?? '-') }}</td>
+                    <td style="font-size:12px; color:#888;">{{ $siswaN->nisn ?? '-' }}</td>
                     <td style="font-weight:700; color:#1a1a1a;">{{ $siswaN->nama ?? 'Siswa' }}</td>
                     <td>
                         <span style="background:#FFF5F5; color:#CC0000; padding:3px 10px; border-radius:12px; font-weight:700; font-size:11px;">
-                            {{ $siswaN->kelas_jabatan ?: '-' }}
+                            {{ $siswaN->kelas ?? $nilai->kelas ?? '-' }}
                         </span>
                     </td>
                     <td style="font-size:13px; font-weight:600;">{{ $nilai->mata_pelajaran }}</td>
-                    <td style="font-size:12px; color:#555;">{{ $guruN->nama ?? '-' }}</td>
-                    <td style="font-size:12px; color:#666;">{{ $nilai->semester }} &mdash; {{ $nilai->tahun_ajaran }}</td>
-                    <td style="text-align:center; font-weight:800; font-size:15px; color:#1a1a1a;">{{ number_format($nilai->nilai, 2) }}</td>
+                    <td style="font-size:12px; color:#555;">{{ $guruN->name ?? '-' }}</td>
+                    <td style="font-size:12px; color:#666;">{{ $nilai->semester }}</td>
+                    <td style="text-align:center; font-weight:800; font-size:15px; color:#1a1a1a;">{{ number_format($nilai->nilai_akhir, 2) }}</td>
                     <td style="text-align:center;">
                         <span style="background:{{ $predBg }}; color:{{ $predTxt }}; padding:3px 12px; border-radius:12px; font-size:12px; font-weight:800;">
                             {{ $predikat }}
@@ -195,20 +195,20 @@
                     <td style="text-align:center; white-space:nowrap;">
                         <button type="button"
                                 onclick="showEditNilaiModal(this)"
-                                data-id="{{ $nilai->id_nilai }}"
-                                data-siswa-id="{{ $nilai->id_siswa }}"
-                                data-guru-id="{{ $nilai->id_guru }}"
+                                data-id="{{ $nilai->id }}"
+                                data-siswa-id="{{ $nilai->siswa_id }}"
+                                data-guru-id="{{ $nilai->guru_id }}"
                                 data-mapel="{{ $nilai->mata_pelajaran }}"
                                 data-semester="{{ $nilai->semester }}"
-                                data-tahun="{{ $nilai->tahun_ajaran }}"
-                                data-nilai="{{ $nilai->nilai }}"
+                                data-tahun="{{ $nilai->tahun_ajaran ?? '' }}"
+                                data-nilai="{{ $nilai->nilai_akhir }}"
                                 data-catatan="{{ $nilai->catatan ?? '' }}"
                                 class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; margin-right:3px;" title="Edit Nilai">
                             <i class="fa fa-pencil"></i> Edit
                         </button>
                         <button type="button"
                                 onclick="hapusNilaiAction(this)"
-                                data-id="{{ $nilai->id_nilai }}"
+                                data-id="{{ $nilai->id }}"
                                 data-nama="{{ $siswaN->nama ?? 'Siswa' }}"
                                 data-mapel="{{ $nilai->mata_pelajaran }}"
                                 class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; background:#ffebee; color:#c62828; border-color:#FFCDD2;" title="Hapus Nilai">
@@ -259,11 +259,11 @@
             @csrf
             <div style="margin-bottom:14px;">
                 <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Pilih Siswa *</label>
-                <select name="id_siswa" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                <select name="siswa_id" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                     <option value="">-- Pilih Siswa --</option>
                     @foreach($daftarSiswa as $s)
-                        <option value="{{ $s->id_user }}" {{ old('id_siswa') == $s->id_user ? 'selected' : '' }}>
-                            {{ $s->nama }} ({{ $s->kelas_jabatan ?: 'Tanpa Kelas' }})
+                        <option value="{{ $s->id }}" {{ old('siswa_id', old('id_siswa')) == $s->id ? 'selected' : '' }}>
+                            {{ $s->nama }} ({{ $s->kelas ?: 'Tanpa Kelas' }})
                         </option>
                     @endforeach
                 </select>
@@ -281,11 +281,11 @@
                 </div>
                 <div style="flex:1; min-width:200px;">
                     <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Guru Pengampu *</label>
-                    <select name="id_guru" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                    <select name="guru_id" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                         <option value="">-- Pilih Guru --</option>
                         @foreach($daftarGuru as $g)
-                            <option value="{{ $g->id_user }}" {{ old('id_guru') == $g->id_user ? 'selected' : '' }}>
-                                {{ $g->nama }}{{ $g->kelas_jabatan ? ' (' . $g->kelas_jabatan . ')' : '' }}
+                            <option value="{{ $g->id }}" {{ old('guru_id', old('id_guru')) == $g->id ? 'selected' : '' }}>
+                                {{ $g->name }}{{ $g->jabatan ? ' (' . $g->jabatan . ')' : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -349,9 +349,9 @@
 
             <div style="margin-bottom:14px;">
                 <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Siswa *</label>
-                <select name="id_siswa" id="editNilaiSiswaId" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                <select name="siswa_id" id="editNilaiSiswaId" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                     @foreach($daftarSiswa as $s)
-                        <option value="{{ $s->id_user }}">{{ $s->nama }} ({{ $s->kelas_jabatan ?: 'Tanpa Kelas' }})</option>
+                        <option value="{{ $s->id }}">{{ $s->nama }} ({{ $s->kelas ?: 'Tanpa Kelas' }})</option>
                     @endforeach
                 </select>
             </div>
@@ -367,9 +367,9 @@
                 </div>
                 <div style="flex:1; min-width:200px;">
                     <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Guru Pengampu *</label>
-                    <select name="id_guru" id="editNilaiGuruId" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                    <select name="guru_id" id="editNilaiGuruId" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                         @foreach($daftarGuru as $g)
-                            <option value="{{ $g->id_user }}">{{ $g->nama }}{{ $g->kelas_jabatan ? ' (' . $g->kelas_jabatan . ')' : '' }}</option>
+                            <option value="{{ $g->id }}">{{ $g->name }}{{ $g->jabatan ? ' (' . $g->jabatan . ')' : '' }}</option>
                         @endforeach
                     </select>
                 </div>

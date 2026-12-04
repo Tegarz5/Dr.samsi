@@ -15,8 +15,8 @@ class MataPelajaranSeeder extends Seeder
     public function run()
     {
         $now = now();
-        $guruSiti = DB::table('users')->where('username', 'guru_siti')->value('id_user');
-        $guruBudi = DB::table('users')->where('username', 'guru_budi')->value('id_user');
+        $guruSiti = DB::table('users')->where('role', 'guru')->orderBy('id')->value('id');
+        $guruBudi = DB::table('users')->where('role', 'guru')->orderBy('id', 'desc')->value('id') ?? $guruSiti;
 
         $daftarMapel = [
             [

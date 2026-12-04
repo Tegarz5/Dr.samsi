@@ -69,7 +69,7 @@
                     <div class="stat-card-desc">Tenaga pendidik</div>
                 </div>
                 <div style="width:44px; height:44px; border-radius:10px; background:#E3F2FD; display:flex; align-items:center; justify-content:center;">
-                    <i class="fa fa-id-badge" style="font-size:20px; color:#1565c0;"></i>
+                    <i class="fa fa-user" style="font-size:20px; color:#1565c0;"></i>
                 </div>
             </div>
         </div>
@@ -311,9 +311,9 @@
 
             <div style="display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
                 <div style="flex:1; min-width:200px;">
-                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Username *</label>
-                    <input type="text" name="username" value="{{ old('_form_mode') === 'create' ? old('username') : '' }}" required
-                           class="form-control" placeholder="Contoh: guru_siti (tanpa spasi)"
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Email *</label>
+                    <input type="email" name="email" value="{{ old('_form_mode') === 'create' ? old('email', old('username')) : '' }}" required
+                           class="form-control" placeholder="Contoh: guru@sdndrsamsi.sch.id"
                            style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
                 </div>
                 <div style="flex:1; min-width:200px;">
@@ -321,9 +321,8 @@
                     <select name="role" id="tambahRole" required onchange="updatePlaceholderKelasJabatan('tambahRole', 'tambahKelasJabatan')"
                             class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
                         <option value="">-- Pilih Role --</option>
-                        <option value="siswa" {{ old('_form_mode') === 'create' && old('role') === 'siswa' ? 'selected' : '' }}>Siswa</option>
+                        <option value="murid" {{ old('_form_mode') === 'create' && in_array(old('role'), ['murid', 'siswa']) ? 'selected' : '' }}>Murid / Siswa</option>
                         <option value="guru" {{ old('_form_mode') === 'create' && old('role') === 'guru' ? 'selected' : '' }}>Guru</option>
-                        <option value="kepala_sekolah" {{ old('_form_mode') === 'create' && old('role') === 'kepala_sekolah' ? 'selected' : '' }}>Kepala Sekolah</option>
                         <option value="admin" {{ old('_form_mode') === 'create' && old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
                     </select>
                 </div>
@@ -424,17 +423,16 @@
 
             <div style="display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
                 <div style="flex:1; min-width:200px;">
-                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Username *</label>
-                    <input type="text" name="username" id="editUsername" required
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Email *</label>
+                    <input type="email" name="email" id="editUsername" required
                            class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
                 </div>
                 <div style="flex:1; min-width:200px;">
                     <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Role *</label>
                     <select name="role" id="editRole" required onchange="updatePlaceholderKelasJabatan('editRole', 'editKelasJabatan')"
                             class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
-                        <option value="siswa">Siswa</option>
+                        <option value="murid">Murid / Siswa</option>
                         <option value="guru">Guru</option>
-                        <option value="kepala_sekolah">Kepala Sekolah</option>
                         <option value="admin">Admin</option>
                     </select>
                 </div>

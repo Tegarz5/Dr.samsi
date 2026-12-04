@@ -31,35 +31,37 @@ class JadwalGuruController extends Controller
         $tanggalHariIni = Carbon::now()->format('Y-m-d');
         $cekTabelAbsensi = Schema::hasTable('absensi');
 
-        $jadwalHariIni = DB::table('jadwal_mengajar')
-            ->where('guru_id', $guruId)
-            ->where('hari', $hariIni)
-            ->orderBy('jam_mulai', 'asc')
-            ->get()
-            ->map(function ($jadwal) use ($tanggalHariIni, $cekTabelAbsensi) {
-                $sudahAbsen = $cekTabelAbsensi
-                    ? DB::table('absensi')
-                        ->where('jadwal_id', $jadwal->id)
-                        ->whereDate('tanggal', $tanggalHariIni)
-                        ->exists()
-                    : false;
+        $jadwalHariIni = Schema::hasTable('jadwal_mengajar')
+            ? DB::table('jadwal_mengajar')
+                ->where('guru_id', $guruId)
+                ->where('hari', $hariIni)
+                ->orderBy('jam_mulai', 'asc')
+                ->get()
+                ->map(function ($jadwal) use ($tanggalHariIni, $cekTabelAbsensi) {
+                    $sudahAbsen = $cekTabelAbsensi
+                        ? DB::table('absensi')
+                            ->where('dicatat_oleh', Auth::id())
+                            ->whereDate('tanggal', $tanggalHariIni)
+                            ->exists()
+                        : false;
 
-                $jadwal->sudah_absen = $sudahAbsen;
-                $jamSekarang = Carbon::now()->format('H:i');
+                    $jadwal->sudah_absen = $sudahAbsen;
+                    $jamSekarang = Carbon::now()->format('H:i');
 
-                if ($sudahAbsen) {
-                    $jadwal->status = 'Selesai';
-                } elseif ($jamSekarang >= $jadwal->jam_mulai) {
-                    $jadwal->status = 'Menunggu';
-                } else {
-                    $jadwal->status = 'Terjadwal';
-                }
+                    if ($sudahAbsen) {
+                        $jadwal->status = 'Selesai';
+                    } elseif ($jamSekarang >= $jadwal->jam_mulai) {
+                        $jadwal->status = 'Menunggu';
+                    } else {
+                        $jadwal->status = 'Terjadwal';
+                    }
 
-                return $jadwal;
-            });
+                    return $jadwal;
+                })
+            : collect();
 
         $jumlahBelumAbsen = $jadwalHariIni->where('sudah_absen', false)->count();
-        $infoGuru = $jadwalHariIni->first() ?? DB::table('jadwal_mengajar')->where('guru_id', $guruId)->first();
+        $infoGuru = $jadwalHariIni->first() ?? (Schema::hasTable('jadwal_mengajar') ? DB::table('jadwal_mengajar')->where('guru_id', $guruId)->first() : null);
         $modeLihatSemua = false;
 
         return view('frontend.content.guru.jadwalGuru', compact(
@@ -76,24 +78,26 @@ class JadwalGuruController extends Controller
         $tanggalHariIni = Carbon::now()->format('Y-m-d');
         $cekTabelAbsensi = Schema::hasTable('absensi');
 
-        $jadwalHariIni = DB::table('jadwal_mengajar')
-            ->where('guru_id', $guruId)
-            ->orderByRaw("FIELD(hari, 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu')")
-            ->orderBy('jam_mulai', 'asc')
-            ->get()
-            ->map(function ($jadwal) use ($tanggalHariIni, $cekTabelAbsensi) {
-                $sudahAbsen = $cekTabelAbsensi
-                    ? DB::table('absensi')
-                        ->where('jadwal_id', $jadwal->id)
-                        ->whereDate('tanggal', $tanggalHariIni)
-                        ->exists()
-                    : false;
+        $jadwalHariIni = Schema::hasTable('jadwal_mengajar')
+            ? DB::table('jadwal_mengajar')
+                ->where('guru_id', $guruId)
+                ->orderByRaw("FIELD(hari, 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu')")
+                ->orderBy('jam_mulai', 'asc')
+                ->get()
+                ->map(function ($jadwal) use ($tanggalHariIni, $cekTabelAbsensi) {
+                    $sudahAbsen = $cekTabelAbsensi
+                        ? DB::table('absensi')
+                            ->where('dicatat_oleh', Auth::id())
+                            ->whereDate('tanggal', $tanggalHariIni)
+                            ->exists()
+                        : false;
 
-                $jadwal->sudah_absen = $sudahAbsen;
-                $jadwal->status = $sudahAbsen ? 'Selesai' : 'Terjadwal';
+                    $jadwal->sudah_absen = $sudahAbsen;
+                    $jadwal->status = $sudahAbsen ? 'Selesai' : 'Terjadwal';
 
-                return $jadwal;
-            });
+                    return $jadwal;
+                })
+            : collect();
 
         // Notifikasi tetap menghitung jadwal HARI INI yang belum diabsen
         $hariIni = $this->getHariIni();

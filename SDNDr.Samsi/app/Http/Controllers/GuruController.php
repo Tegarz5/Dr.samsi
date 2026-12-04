@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class GuruController extends Controller
 {
@@ -14,27 +15,29 @@ class GuruController extends Controller
         $guruId = Auth::id();
         $hariIni = Carbon::now('Asia/Jakarta')->locale('id')->translatedFormat('l');
 
-        $jadwalMengajar = DB::table('jadwal_mengajar')
-            ->where('id_guru', $guruId)
-            ->orderBy('jam_mulai', 'asc')
-            ->get()
-            ->map(function ($j) use ($hariIni) {
-                return [
-                    'jam'    => $j->jam_mulai . ' - ' . $j->jam_selesai,
-                    'kelas'  => $j->kelas,
-                    'mapel'  => $j->mata_pelajaran,
-                    'ruang'  => $j->ruangan,
-                    'hari'   => $j->hari,
-                    'status' => strtolower($j->hari) === strtolower($hariIni) ? 'Hari Ini' : $j->hari,
-                ];
-            })
-            ->toArray();
+        $jadwalMengajar = Schema::hasTable('jadwal_mengajar')
+            ? DB::table('jadwal_mengajar')
+                ->where('id_guru', $guruId)
+                ->orderBy('jam_mulai', 'asc')
+                ->get()
+                ->map(function ($j) use ($hariIni) {
+                    return [
+                        'jam'    => $j->jam_mulai . ' - ' . $j->jam_selesai,
+                        'kelas'  => $j->kelas,
+                        'mapel'  => $j->mata_pelajaran,
+                        'ruang'  => $j->ruangan,
+                        'hari'   => $j->hari,
+                        'status' => strtolower($j->hari) === strtolower($hariIni) ? 'Hari Ini' : $j->hari,
+                    ];
+                })
+                ->toArray()
+            : [];
 
-        $siswaList = DB::table('users')->where('role', 'siswa')->get();
+        $siswaList = DB::table('siswa')->where('is_active', true)->get();
         $daftarSiswa = $siswaList->map(function ($s) {
-            $nilaiAvg = DB::table('nilai_siswa')->where('id_siswa', $s->id_user)->avg('nilai');
-            $totalAbs = DB::table('absensi')->where('id_target', $s->id_user)->count();
-            $hadirAbs = DB::table('absensi')->where('id_target', $s->id_user)->where('status', 'Hadir')->count();
+            $nilaiAvg = DB::table('nilai')->where('siswa_id', $s->id)->avg('nilai_akhir');
+            $totalAbs = DB::table('absensi')->where('siswa_id', $s->id)->count();
+            $hadirAbs = DB::table('absensi')->where('siswa_id', $s->id)->where('status', 'hadir')->count();
             $persenHadir = $totalAbs > 0 ? round(($hadirAbs / $totalAbs) * 100) . '%' : '100%';
             $nilaiAngka = $nilaiAvg ? round($nilaiAvg, 1) : 0;
 
@@ -44,9 +47,9 @@ class GuruController extends Controller
             else $predikat = $nilaiAngka > 0 ? 'D (Perlu Bimbingan)' : 'Belum Dinilai';
 
             return [
-                'nisn'     => $s->username,
+                'nisn'     => $s->nisn,
                 'nama'     => $s->nama,
-                'kelas'    => $s->kelas_jabatan ?: '-',
+                'kelas'    => $s->kelas ?: '-',
                 'hadir'    => $persenHadir,
                 'nilai'    => $nilaiAngka,
                 'predikat' => $predikat,
@@ -56,8 +59,10 @@ class GuruController extends Controller
         $stats = [
             'total_siswa'  => $siswaList->count(),
             'total_jadwal' => count($jadwalMengajar),
-            'rata_nilai'   => round(DB::table('nilai_siswa')->where('id_guru', $guruId)->avg('nilai') ?? 0, 1),
-            'total_materi' => DB::table('materi_tugas')->where('id_guru', $guruId)->count(),
+            'rata_nilai'   => round(DB::table('nilai')->where('guru_id', $guruId)->avg('nilai_akhir') ?? 0, 1),
+            'total_materi' => Schema::hasTable('materi_tugas')
+                ? DB::table('materi_tugas')->where('id_guru', $guruId)->count()
+                : 0,
         ];
 
         return view('frontend.content.guru.dashboardGuru', compact('jadwalMengajar', 'daftarSiswa', 'stats'));
@@ -71,49 +76,53 @@ class GuruController extends Controller
         $hariDipilih = $request->query('hari', $hariIni);
 
         $sudahAbsenHariIni = DB::table('absensi')
-            ->where('id_guru_penginput', $guruId)
+            ->where('dicatat_oleh', $guruId)
             ->where('tanggal', $tanggalHariIni)
             ->exists();
 
-        $query = DB::table('jadwal_mengajar')->where('id_guru', $guruId);
-        if ($hariDipilih !== 'Semua') {
-            $query->whereRaw('LOWER(hari) = ?', [strtolower($hariDipilih)]);
-        }
-
-        $jamSekarang = Carbon::now('Asia/Jakarta')->format('H:i');
+        $jadwalFinal = [];
         $jumlahBelumAbsen = 0;
 
-        $jadwalFinal = $query->orderBy('jam_mulai', 'asc')->get()->map(function ($j) use ($jamSekarang, $hariIni, $sudahAbsenHariIni, &$jumlahBelumAbsen) {
-            $isHariIni = strtolower($j->hari) === strtolower($hariIni);
-
-            if ($isHariIni && $sudahAbsenHariIni) {
-                $status = 'Selesai';
-            } elseif (!$isHariIni) {
-                $status = 'Terjadwal';
-            } else {
-                if ($jamSekarang < $j->jam_mulai) {
-                    $status = 'Terjadwal';
-                } elseif ($jamSekarang >= $j->jam_mulai && $jamSekarang <= $j->jam_selesai) {
-                    $status = 'Berlangsung';
-                    $jumlahBelumAbsen++;
-                } else {
-                    $status = 'Belum Absen';
-                    $jumlahBelumAbsen++;
-                }
+        if (Schema::hasTable('jadwal_mengajar')) {
+            $query = DB::table('jadwal_mengajar')->where('id_guru', $guruId);
+            if ($hariDipilih !== 'Semua') {
+                $query->whereRaw('LOWER(hari) = ?', [strtolower($hariDipilih)]);
             }
 
-            return [
-                'id_jadwal'   => $j->id_jadwal,
-                'hari'        => $j->hari,
-                'mulai'       => $j->jam_mulai,
-                'selesai'     => $j->jam_selesai,
-                'kelas'       => $j->kelas,
-                'mapel'       => $j->mata_pelajaran,
-                'ruang'       => $j->ruangan,
-                'sudah_absen' => $isHariIni && $sudahAbsenHariIni,
-                'status'      => $status,
-            ];
-        })->toArray();
+            $jamSekarang = Carbon::now('Asia/Jakarta')->format('H:i');
+
+            $jadwalFinal = $query->orderBy('jam_mulai', 'asc')->get()->map(function ($j) use ($jamSekarang, $hariIni, $sudahAbsenHariIni, &$jumlahBelumAbsen) {
+                $isHariIni = strtolower($j->hari) === strtolower($hariIni);
+
+                if ($isHariIni && $sudahAbsenHariIni) {
+                    $status = 'Selesai';
+                } elseif (!$isHariIni) {
+                    $status = 'Terjadwal';
+                } else {
+                    if ($jamSekarang < $j->jam_mulai) {
+                        $status = 'Terjadwal';
+                    } elseif ($jamSekarang >= $j->jam_mulai && $jamSekarang <= $j->jam_selesai) {
+                        $status = 'Berlangsung';
+                        $jumlahBelumAbsen++;
+                    } else {
+                        $status = 'Belum Absen';
+                        $jumlahBelumAbsen++;
+                    }
+                }
+
+                return [
+                    'id_jadwal'   => $j->id_jadwal ?? $j->id ?? null,
+                    'hari'        => $j->hari,
+                    'mulai'       => $j->jam_mulai,
+                    'selesai'     => $j->jam_selesai,
+                    'kelas'       => $j->kelas,
+                    'mapel'       => $j->mata_pelajaran,
+                    'ruang'       => $j->ruangan,
+                    'sudah_absen' => $isHariIni && $sudahAbsenHariIni,
+                    'status'      => $status,
+                ];
+            })->toArray();
+        }
 
         $modeLihatSemua = ($hariDipilih === 'Semua');
 
@@ -124,37 +133,37 @@ class GuruController extends Controller
 
     public function absensi(Request $request)
     {
-        $kelasDipilih = $request->query('kelas', 'Kelas 5A');
+        $kelasDipilih = $request->query('kelas', 'Semua');
         $mapelDipilih = $request->query('mapel', 'Matematika');
         $tanggalDipilih = $request->query('tanggal', Carbon::now('Asia/Jakarta')->format('Y-m-d'));
 
-        $siswaList = DB::table('users')
-            ->where('role', 'siswa')
-            ->when($kelasDipilih !== 'Semua', fn($q) => $q->where('kelas_jabatan', $kelasDipilih))
+        $siswaList = DB::table('siswa')
+            ->where('is_active', true)
+            ->when($kelasDipilih !== 'Semua', fn($q) => $q->where('kelas', $kelasDipilih))
             ->get();
 
         $absenExisting = DB::table('absensi')
             ->where('tanggal', $tanggalDipilih)
             ->get()
-            ->keyBy('id_target');
+            ->keyBy('siswa_id');
 
         $daftarSiswa = $siswaList->map(function ($s) use ($absenExisting) {
-            $existing = $absenExisting->get($s->id_user);
+            $existing = $absenExisting->get($s->id);
             return [
-                'id_user'    => $s->id_user,
-                'nisn'       => $s->username,
+                'id_user'    => $s->id,
+                'nisn'       => $s->nisn,
                 'nama'       => $s->nama,
-                'kelas'      => $s->kelas_jabatan ?: '-',
-                'status'     => $existing->status ?? 'Hadir',
+                'kelas'      => $s->kelas ?: '-',
+                'status'     => $existing ? ucfirst($existing->status) : 'Hadir',
                 'keterangan' => $existing->keterangan ?? '',
             ];
         })->toArray();
 
         $riwayatAbsen = DB::table('absensi as a')
-            ->join('users as u', 'a.id_target', '=', 'u.id_user')
+            ->join('siswa as s', 'a.siswa_id', '=', 's.id')
             ->where('a.tanggal', $tanggalDipilih)
-            ->select('a.*', 'u.nama as nama_siswa', 'u.kelas_jabatan')
-            ->orderBy('a.id_absensi', 'desc')
+            ->select('a.*', 's.nama as nama_siswa', 's.kelas as kelas_jabatan')
+            ->orderBy('a.id', 'desc')
             ->get();
 
         return view('frontend.content.guru.absensiGuru', compact(
@@ -168,18 +177,33 @@ class GuruController extends Controller
         $tanggal = $request->input('tanggal', Carbon::now('Asia/Jakarta')->format('Y-m-d'));
         $statuses = $request->input('status', []);
         $keterangans = $request->input('keterangan', []);
+        $tgl = Carbon::parse($tanggal);
+        $bulan = $tgl->format('Y-m');
+        $semester = ((int) $tgl->format('n') >= 7)
+            ? 'Ganjil ' . $tgl->format('Y') . '/' . ($tgl->year + 1)
+            : 'Genap ' . ($tgl->year - 1) . '/' . $tgl->format('Y');
 
-        foreach ($statuses as $idTarget => $status) {
+        foreach ($statuses as $siswaId => $status) {
+            $siswa = DB::table('siswa')->where('id', (int) $siswaId)->first();
+            $normStatus = strtolower((string) $status);
+            if ($normStatus === 'alpa') {
+                $normStatus = 'alpha';
+            }
+
             DB::table('absensi')->updateOrInsert(
                 [
-                    'id_target' => (int) $idTarget,
-                    'tanggal'   => $tanggal,
+                    'siswa_id' => (int) $siswaId,
+                    'tanggal'  => $tanggal,
                 ],
                 [
-                    'id_guru_penginput' => $guruId,
-                    'status'            => $status,
-                    'keterangan'        => $keterangans[$idTarget] ?? null,
-                    'created_at'        => now(),
+                    'kelas'        => $siswa->kelas ?? '-',
+                    'bulan'        => $bulan,
+                    'semester'     => $semester,
+                    'dicatat_oleh' => $guruId,
+                    'status'       => in_array($normStatus, ['hadir', 'izin', 'sakit', 'alpha'], true) ? $normStatus : 'hadir',
+                    'keterangan'   => $keterangans[$siswaId] ?? null,
+                    'updated_at'   => now(),
+                    'created_at'   => now(),
                 ]
             );
         }
@@ -194,7 +218,9 @@ class GuruController extends Controller
         $filterMapel = $request->query('mapel', 'Semua');
         $filterTipe  = $request->query('tipe', 'Semua');
 
-        $semuaData = DB::table('materi_tugas')->orderBy('id_materi', 'desc')->get();
+        $semuaData = Schema::hasTable('materi_tugas')
+            ? DB::table('materi_tugas')->orderBy('id_materi', 'desc')->get()
+            : collect();
         $totalMateri = $semuaData->where('tipe', 'Materi')->count();
         $totalTugas  = $semuaData->where('tipe', 'Tugas')->count();
 
@@ -231,6 +257,10 @@ class GuruController extends Controller
             'mapel' => 'required|string|max:100',
         ]);
 
+        if (!Schema::hasTable('materi_tugas')) {
+            return redirect()->route('guru.materi')->with('error', 'Tabel materi_tugas belum tersedia di database.');
+        }
+
         $tipe = $request->input('tipe');
 
         DB::table('materi_tugas')->insert([
@@ -250,37 +280,42 @@ class GuruController extends Controller
 
     public function materiHapus($id)
     {
-        DB::table('materi_tugas')->where('id_materi', (int) $id)->delete();
+        if (Schema::hasTable('materi_tugas')) {
+            DB::table('materi_tugas')->where('id_materi', (int) $id)->delete();
+        }
 
         return redirect()->route('guru.materi')->with('success', 'Materi / Tugas berhasil dihapus dari database!');
     }
 
     public function nilai(Request $request)
     {
-        $kelasDipilih = $request->query('kelas', 'Kelas 5A');
+        $kelasDipilih = $request->query('kelas', 'Semua');
         $mapelDipilih = $request->query('mapel', 'Matematika');
         $semesterDipilih = $request->query('semester', 'Ganjil');
         $tahunAjaran = $request->query('tahun_ajaran', '2026/2027');
 
-        $siswaList = DB::table('users')
-            ->where('role', 'siswa')
-            ->when($kelasDipilih !== 'Semua', fn($q) => $q->where('kelas_jabatan', $kelasDipilih))
+        $siswaList = DB::table('siswa')
+            ->where('is_active', true)
+            ->when($kelasDipilih !== 'Semua', fn($q) => $q->where('kelas', $kelasDipilih))
             ->get();
 
-        $nilaiExisting = DB::table('nilai_siswa')
+        $semesterFull = $semesterDipilih . ' ' . $tahunAjaran;
+        $nilaiExisting = DB::table('nilai')
             ->where('mata_pelajaran', $mapelDipilih)
-            ->where('semester', $semesterDipilih)
-            ->where('tahun_ajaran', $tahunAjaran)
+            ->where(function ($q) use ($semesterDipilih, $semesterFull) {
+                $q->where('semester', $semesterFull)
+                  ->orWhere('semester', 'like', '%' . $semesterDipilih . '%');
+            })
             ->get()
-            ->keyBy('id_siswa');
+            ->keyBy('siswa_id');
 
         $kkm = 75;
         $totalNilaiAkhir = 0;
         $jumlahTuntas = 0;
 
         $daftarNilai = $siswaList->map(function ($s) use ($nilaiExisting, $kkm, &$totalNilaiAkhir, &$jumlahTuntas) {
-            $existing = $nilaiExisting->get($s->id_user);
-            $akhir = $existing ? (float) $existing->nilai : 0;
+            $existing = $nilaiExisting->get($s->id);
+            $akhir = $existing ? (float) $existing->nilai_akhir : 0;
 
             if ($akhir >= 90) $predikat = 'A';
             elseif ($akhir >= 80) $predikat = 'B';
@@ -292,9 +327,9 @@ class GuruController extends Controller
             $totalNilaiAkhir += $akhir;
 
             return [
-                'id_user'  => $s->id_user,
-                'id_nilai' => $existing->id_nilai ?? null,
-                'nisn'     => $s->username,
+                'id_user'  => $s->id,
+                'id_nilai' => $existing->id ?? null,
+                'nisn'     => $s->nisn,
                 'nama'     => $s->nama,
                 'akhir'    => $akhir,
                 'catatan'  => $existing->catatan ?? '',
@@ -315,29 +350,38 @@ class GuruController extends Controller
     public function nilaiSimpan(Request $request)
     {
         $guruId = Auth::id();
-        $kelas = $request->input('kelas', 'Kelas 5A');
+        $kelas = $request->input('kelas', 'Semua');
         $mapel = $request->input('mapel', 'Matematika');
         $semester = $request->input('semester', 'Ganjil');
         $tahunAjaran = $request->input('tahun_ajaran', '2026/2027');
+        $semesterFull = trim($semester . ' ' . $tahunAjaran);
 
         $nilaiInputs = $request->input('nilai', []);
         $catatanInputs = $request->input('catatan', []);
 
-        foreach ($nilaiInputs as $idSiswa => $angka) {
-            $nilaiFinal = min(100, max(0, (float) $angka));
+        foreach ($nilaiInputs as $siswaId => $angka) {
+            $nilaiFinal = round(min(100, max(0, (float) $angka)), 2);
+            $predikat = $nilaiFinal >= 90 ? 'A' : ($nilaiFinal >= 80 ? 'B' : ($nilaiFinal >= 70 ? 'C' : 'D'));
+            $siswa = DB::table('siswa')->where('id', (int) $siswaId)->first();
 
-            DB::table('nilai_siswa')->updateOrInsert(
+            DB::table('nilai')->updateOrInsert(
                 [
-                    'id_siswa'       => (int) $idSiswa,
+                    'siswa_id'       => (int) $siswaId,
                     'mata_pelajaran' => $mapel,
-                    'semester'       => $semester,
-                    'tahun_ajaran'   => $tahunAjaran,
+                    'semester'       => $semesterFull,
                 ],
                 [
-                    'id_guru'    => $guruId,
-                    'nilai'      => $nilaiFinal,
-                    'catatan'    => $catatanInputs[$idSiswa] ?? null,
-                    'created_at' => now(),
+                    'guru_id'     => $guruId,
+                    'kelas'       => $siswa->kelas ?? $kelas,
+                    'nilai_tugas' => $nilaiFinal,
+                    'nilai_uts'   => $nilaiFinal,
+                    'nilai_uas'   => $nilaiFinal,
+                    'nilai_akhir' => $nilaiFinal,
+                    'predikat'    => $predikat,
+                    'catatan'     => $catatanInputs[$siswaId] ?? null,
+                    'status'      => 'menunggu',
+                    'updated_at'  => now(),
+                    'created_at'  => now(),
                 ]
             );
         }

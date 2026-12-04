@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MataPelajaran;
 use App\Models\Nilai;
+use App\Models\Siswa;
 use App\Models\UploadNilai;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -18,16 +19,10 @@ class NilaiController extends Controller
     public function index(Request $request)
     {
         $query = Nilai::with(['siswa', 'guru'])
-            ->whereHas('siswa', function ($q) {
-                $q->whereIn('role', ['siswa', 'murid']);
-            })
-            ->orderBy('id_nilai', 'desc');
+            ->orderBy('id', 'desc');
 
         if ($request->filled('kelas')) {
-            $kelas = $request->kelas;
-            $query->whereHas('siswa', function ($q) use ($kelas) {
-                $q->where('kelas_jabatan', $kelas);
-            });
+            $query->where('kelas', $request->kelas);
         }
 
         if ($request->filled('mapel')) {
@@ -35,11 +30,11 @@ class NilaiController extends Controller
         }
 
         if ($request->filled('semester')) {
-            $query->where('semester', $request->semester);
+            $query->where('semester', 'like', '%' . $request->semester . '%');
         }
 
         if ($request->filled('tahun_ajaran')) {
-            $query->where('tahun_ajaran', $request->tahun_ajaran);
+            $query->where('semester', 'like', '%' . $request->tahun_ajaran . '%');
         }
 
         if ($request->filled('cari')) {
@@ -49,11 +44,10 @@ class NilaiController extends Controller
                   ->orWhere('catatan', 'like', '%' . $keyword . '%')
                   ->orWhereHas('siswa', function ($qs) use ($keyword) {
                       $qs->where('nama', 'like', '%' . $keyword . '%')
-                         ->orWhere('username', 'like', '%' . $keyword . '%')
                          ->orWhere('nisn', 'like', '%' . $keyword . '%');
                   })
                   ->orWhereHas('guru', function ($qg) use ($keyword) {
-                      $qg->where('nama', 'like', '%' . $keyword . '%');
+                      $qg->where('name', 'like', '%' . $keyword . '%');
                   });
             });
         }
@@ -62,8 +56,8 @@ class NilaiController extends Controller
         $statQuery = clone $query;
         $statRows  = $statQuery->get();
         $totalDataNilai = $statRows->count();
-        $rataRataNilai  = $totalDataNilai > 0 ? round($statRows->avg('nilai'), 1) : 0;
-        $nilaiTertinggi = $totalDataNilai > 0 ? round($statRows->max('nilai'), 1) : 0;
+        $rataRataNilai  = $totalDataNilai > 0 ? round($statRows->avg('nilai_akhir'), 1) : 0;
+        $nilaiTertinggi = $totalDataNilai > 0 ? round($statRows->max('nilai_akhir'), 1) : 0;
 
         $dataNilai = $query->paginate(15)->appends($request->query());
 
@@ -74,24 +68,22 @@ class NilaiController extends Controller
         }
 
         // Data master dinamis dari database
-        $daftarSiswa = User::murid()
-            ->where('is_active', true)
-            ->orderBy('kelas_jabatan')
+        $daftarSiswa = Siswa::where('is_active', true)
+            ->orderBy('kelas')
             ->orderBy('nama')
             ->get();
 
         $daftarGuru = User::guru()
             ->where('is_active', true)
-            ->orderBy('nama')
+            ->orderBy('name')
             ->get();
 
-        $daftarKelas = User::murid()
-            ->where('is_active', true)
-            ->whereNotNull('kelas_jabatan')
-            ->where('kelas_jabatan', '!=', '')
+        $daftarKelas = Siswa::where('is_active', true)
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
             ->distinct()
-            ->orderBy('kelas_jabatan')
-            ->pluck('kelas_jabatan');
+            ->orderBy('kelas')
+            ->pluck('kelas');
 
         $mapelAktif = MataPelajaran::where('is_active', true)
             ->orderBy('nama_mapel')
@@ -107,15 +99,10 @@ class NilaiController extends Controller
         $mapelKkmMap = MataPelajaran::pluck('kkm', 'nama_mapel')->toArray();
         $jumlahTuntas = $statRows->filter(function ($row) use ($mapelKkmMap) {
             $kkm = $mapelKkmMap[$row->mata_pelajaran] ?? 75;
-            return (float) $row->nilai >= (float) $kkm;
+            return (float) $row->nilai_akhir >= (float) $kkm;
         })->count();
 
-        $tahunDariNilai = Nilai::distinct()->pluck('tahun_ajaran');
-        $daftarTahunAjaran = $tahunDariNilai->merge(['2026/2027', '2025/2026'])
-            ->filter()
-            ->unique()
-            ->sortDesc()
-            ->values();
+        $daftarTahunAjaran = collect(['2026/2027', '2025/2026']);
 
         return view('admin.nilai.index', compact(
             'dataNilai',
@@ -138,48 +125,60 @@ class NilaiController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'id_siswa'       => 'required|integer|exists:users,id_user',
-            'id_guru'        => 'required|integer|exists:users,id_user',
-            'mata_pelajaran' => 'required|string|max:100',
-            'semester'       => 'required|in:Ganjil,Genap',
-            'tahun_ajaran'   => 'required|string|max:20',
-            'nilai'          => 'required|numeric|min:0|max:100',
-            'catatan'        => 'nullable|string|max:255',
-        ], [
-            'id_siswa.required'       => 'Siswa wajib dipilih.',
-            'id_siswa.exists'         => 'Siswa tidak ditemukan di database.',
-            'id_guru.required'        => 'Guru pengampu wajib dipilih.',
-            'id_guru.exists'          => 'Guru pengampu tidak ditemukan di database.',
-            'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih.',
-            'semester.required'       => 'Semester wajib dipilih.',
-            'semester.in'             => 'Semester harus Ganjil atau Genap.',
-            'tahun_ajaran.required'   => 'Tahun ajaran wajib diisi.',
-            'nilai.required'          => 'Nilai wajib diisi.',
-            'nilai.numeric'           => 'Nilai harus berupa angka.',
-            'nilai.min'               => 'Nilai minimal 0.',
-            'nilai.max'               => 'Nilai maksimal 100.',
-            'catatan.max'             => 'Catatan maksimal 255 karakter.',
+        $siswaId = $request->input('siswa_id') ?: $request->input('id_siswa');
+        $guruId  = $request->input('guru_id') ?: $request->input('id_guru');
+        $request->merge([
+            'siswa_id' => $siswaId,
+            'guru_id'  => $guruId,
         ]);
 
-        $siswa = User::murid()->where('id_user', $validated['id_siswa'])->first();
-        if (!$siswa) {
-            return redirect()->back()
-                ->withInput()
-                ->with('error', 'User yang dipilih bukan merupakan akun siswa.');
+        $validated = $request->validate([
+            'siswa_id'       => 'required|integer|exists:siswa,id',
+            'guru_id'        => 'required|integer|exists:users,id',
+            'mata_pelajaran' => 'required|string|max:100',
+            'semester'       => 'required|string|max:50',
+            'tahun_ajaran'   => 'nullable|string|max:20',
+            'nilai'          => 'nullable|numeric|min:0|max:100',
+            'nilai_tugas'    => 'nullable|numeric|min:0|max:100',
+            'nilai_uts'      => 'nullable|numeric|min:0|max:100',
+            'nilai_uas'      => 'nullable|numeric|min:0|max:100',
+            'catatan'        => 'nullable|string|max:255',
+        ], [
+            'siswa_id.required'       => 'Siswa wajib dipilih.',
+            'siswa_id.exists'         => 'Siswa tidak ditemukan di database.',
+            'guru_id.required'        => 'Guru pengampu wajib dipilih.',
+            'guru_id.exists'          => 'Guru pengampu tidak ditemukan di database.',
+            'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih.',
+            'semester.required'       => 'Semester wajib dipilih.',
+        ]);
+
+        $siswa = Siswa::findOrFail($validated['siswa_id']);
+        $semesterStr = trim($validated['semester']);
+        if (!empty($validated['tahun_ajaran']) && !str_contains($semesterStr, $validated['tahun_ajaran'])) {
+            $semesterStr .= ' ' . trim($validated['tahun_ajaran']);
         }
+
+        $singleNilai = $validated['nilai'] ?? null;
+        $tugas = $validated['nilai_tugas'] ?? $singleNilai ?? 0;
+        $uts   = $validated['nilai_uts'] ?? $singleNilai ?? 0;
+        $uas   = $validated['nilai_uas'] ?? $singleNilai ?? 0;
 
         $record = Nilai::updateOrCreate(
             [
-                'id_siswa'       => $siswa->id_user,
+                'siswa_id'       => $siswa->id,
                 'mata_pelajaran' => trim($validated['mata_pelajaran']),
-                'semester'       => $validated['semester'],
-                'tahun_ajaran'   => trim($validated['tahun_ajaran']),
+                'semester'       => $semesterStr,
             ],
             [
-                'id_guru' => (int) $validated['id_guru'],
-                'nilai'   => round((float) $validated['nilai'], 2),
-                'catatan' => $validated['catatan'] ?? null,
+                'guru_id'     => (int) $validated['guru_id'],
+                'kelas'       => $siswa->kelas,
+                'nilai_tugas' => round((float) $tugas, 2),
+                'nilai_uts'   => round((float) $uts, 2),
+                'nilai_uas'   => round((float) $uas, 2),
+                'catatan'     => $validated['catatan'] ?? null,
+                'status'      => 'terverifikasi',
+                'verified_by' => auth()->id(),
+                'verified_at' => now(),
             ]
         );
 
@@ -196,15 +195,14 @@ class NilaiController extends Controller
     {
         $nilai = Nilai::with(['siswa', 'guru'])->findOrFail($id);
 
-        $daftarSiswa = User::murid()
-            ->where('is_active', true)
-            ->orderBy('kelas_jabatan')
+        $daftarSiswa = Siswa::where('is_active', true)
+            ->orderBy('kelas')
             ->orderBy('nama')
             ->get();
 
         $daftarGuru = User::guru()
             ->where('is_active', true)
-            ->orderBy('nama')
+            ->orderBy('name')
             ->get();
 
         $daftarMapel = MataPelajaran::where('is_active', true)
@@ -226,45 +224,63 @@ class NilaiController extends Controller
     {
         $nilai = Nilai::findOrFail($id);
 
-        $validated = $request->validate([
-            'id_siswa'       => 'required|integer|exists:users,id_user',
-            'id_guru'        => 'required|integer|exists:users,id_user',
-            'mata_pelajaran' => 'required|string|max:100',
-            'semester'       => 'required|in:Ganjil,Genap',
-            'tahun_ajaran'   => 'required|string|max:20',
-            'nilai'          => 'required|numeric|min:0|max:100',
-            'catatan'        => 'nullable|string|max:255',
-        ], [
-            'id_siswa.required'       => 'Siswa wajib dipilih.',
-            'id_guru.required'        => 'Guru pengampu wajib dipilih.',
-            'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih.',
-            'semester.required'       => 'Semester wajib dipilih.',
-            'tahun_ajaran.required'   => 'Tahun ajaran wajib diisi.',
-            'nilai.required'          => 'Nilai wajib diisi.',
-            'nilai.min'               => 'Nilai minimal 0.',
-            'nilai.max'               => 'Nilai maksimal 100.',
+        $siswaId = $request->input('siswa_id') ?: $request->input('id_siswa');
+        $guruId  = $request->input('guru_id') ?: $request->input('id_guru');
+        $request->merge([
+            'siswa_id' => $siswaId,
+            'guru_id'  => $guruId,
         ]);
 
-        $duplikat = Nilai::where('id_siswa', (int) $validated['id_siswa'])
+        $validated = $request->validate([
+            'siswa_id'       => 'required|integer|exists:siswa,id',
+            'guru_id'        => 'required|integer|exists:users,id',
+            'mata_pelajaran' => 'required|string|max:100',
+            'semester'       => 'required|string|max:50',
+            'tahun_ajaran'   => 'nullable|string|max:20',
+            'nilai'          => 'nullable|numeric|min:0|max:100',
+            'nilai_tugas'    => 'nullable|numeric|min:0|max:100',
+            'nilai_uts'      => 'nullable|numeric|min:0|max:100',
+            'nilai_uas'      => 'nullable|numeric|min:0|max:100',
+            'catatan'        => 'nullable|string|max:255',
+        ], [
+            'siswa_id.required'       => 'Siswa wajib dipilih.',
+            'guru_id.required'        => 'Guru pengampu wajib dipilih.',
+            'mata_pelajaran.required' => 'Mata pelajaran wajib dipilih.',
+            'semester.required'       => 'Semester wajib dipilih.',
+        ]);
+
+        $siswa = Siswa::findOrFail($validated['siswa_id']);
+        $semesterStr = trim($validated['semester']);
+        if (!empty($validated['tahun_ajaran']) && !str_contains($semesterStr, $validated['tahun_ajaran'])) {
+            $semesterStr .= ' ' . trim($validated['tahun_ajaran']);
+        }
+
+        $duplikat = Nilai::where('siswa_id', $siswa->id)
             ->where('mata_pelajaran', trim($validated['mata_pelajaran']))
-            ->where('semester', $validated['semester'])
-            ->where('tahun_ajaran', trim($validated['tahun_ajaran']))
-            ->where('id_nilai', '!=', $nilai->id_nilai)
+            ->where('semester', $semesterStr)
+            ->where('id', '!=', $nilai->id)
             ->exists();
 
         if ($duplikat) {
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Data nilai untuk siswa, mata pelajaran, semester, dan tahun ajaran tersebut sudah ada.');
+                ->with('error', 'Data nilai untuk siswa, mata pelajaran, dan semester tersebut sudah ada.');
         }
 
+        $singleNilai = $validated['nilai'] ?? null;
+        $tugas = $validated['nilai_tugas'] ?? $singleNilai ?? $nilai->nilai_tugas;
+        $uts   = $validated['nilai_uts'] ?? $singleNilai ?? $nilai->nilai_uts;
+        $uas   = $validated['nilai_uas'] ?? $singleNilai ?? $nilai->nilai_uas;
+
         $nilai->update([
-            'id_siswa'       => (int) $validated['id_siswa'],
-            'id_guru'        => (int) $validated['id_guru'],
+            'siswa_id'       => $siswa->id,
+            'guru_id'        => (int) $validated['guru_id'],
+            'kelas'          => $siswa->kelas,
             'mata_pelajaran' => trim($validated['mata_pelajaran']),
-            'semester'       => $validated['semester'],
-            'tahun_ajaran'   => trim($validated['tahun_ajaran']),
-            'nilai'          => round((float) $validated['nilai'], 2),
+            'semester'       => $semesterStr,
+            'nilai_tugas'    => round((float) $tugas, 2),
+            'nilai_uts'      => round((float) $uts, 2),
+            'nilai_uas'      => round((float) $uas, 2),
             'catatan'        => $validated['catatan'] ?? null,
         ]);
 
@@ -317,15 +333,17 @@ class NilaiController extends Controller
             'catatan_admin' => 'nullable|string|max:500',
         ]);
 
-        $statusSimpan = $request->status === 'diterima' ? 'disetujui' : $request->status;
+        $statusSimpan = $request->status === 'disetujui' ? 'diterima' : $request->status;
 
         $upload = UploadNilai::findOrFail($id);
         $upload->update([
             'status'        => $statusSimpan,
             'catatan_admin' => $request->catatan_admin,
+            'diproses_oleh' => auth()->id(),
+            'diproses_at'   => now(),
         ]);
 
-        $pesan = $statusSimpan === 'disetujui'
+        $pesan = $statusSimpan === 'diterima'
             ? 'Permintaan upload nilai berhasil DITERIMA.'
             : 'Permintaan upload nilai DITOLAK dan dikembalikan ke guru.';
 

@@ -1,220 +1,432 @@
 @extends('layouts.Admin.app')
 
 @section('title', 'Dashboard Admin')
-@section('page-title', 'Dashboard')
+@section('page-title', 'Dashboard Admin')
 
-@section('content')
-@php
-    $totalSiswaVal    = $totalSiswa ?? 0;
-    $totalGuruVal     = $totalGuru ?? 0;
-    $totalRombelVal   = $totalRombel ?? 0;
-    $uploadPendingVal = $uploadPending ?? 0;
-    $evalBaruVal      = $evalBaru ?? 0;
+@push('styles')
+<style>
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
 
-    $statsKartu = [
-        ['label' => 'Total Siswa Aktif',    'nilai' => $totalSiswaVal,    'sub' => $totalRombelVal . ' Rombongan Belajar',    'icon' => 'fa-users',      'warna' => 'red'],
-        ['label' => 'Tenaga Pengajar',      'nilai' => $totalGuruVal,     'sub' => 'Guru aktif terdaftar',                     'icon' => 'fa-id-badge',   'warna' => 'yellow'],
-        ['label' => 'Upload Nilai Pending', 'nilai' => $uploadPendingVal, 'sub' => 'Menunggu verifikasi admin',                'icon' => 'fa-upload',     'warna' => 'red'],
-        ['label' => 'Form Evaluasi Baru',   'nilai' => $evalBaruVal,      'sub' => 'Belum disetujui',                          'icon' => 'fa-clipboard',  'warna' => 'yellow'],
-    ];
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(25px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
 
-    $itemsUpload = [];
-    if (isset($uploadTerbaru) && count($uploadTerbaru) > 0) {
-        foreach ($uploadTerbaru as $u) {
-            $itemsUpload[] = [
-                'guru'    => is_object($u) ? ($u->guru->nama ?? 'Guru') : $u['guru'],
-                'kelas'   => is_object($u) ? $u->kelas : $u['kelas'],
-                'mapel'   => is_object($u) ? $u->mata_pelajaran : $u['mapel'],
-                'tanggal' => is_object($u) ? ($u->created_at ? $u->created_at->format('d M Y') : '-') : $u['tanggal'],
-                'status'  => is_object($u) ? ucfirst($u->status) : $u['status'],
-            ];
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-15px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .dashboard-content {
+        background: #edf0f4;
+        padding: 24px;
+        border-radius: 18px;
+        animation: fadeIn 0.7s ease both;
+    }
+
+    .welcome-card {
+        background: linear-gradient(120deg, #b80000, #e32626);
+        padding: 35px;
+        border-radius: 17px;
+        color: white;
+        margin-bottom: 28px;
+        box-shadow: 0 10px 25px rgba(184, 0, 0, .12);
+        animation: slideDown 0.7s ease both;
+    }
+
+    .welcome-card h1 {
+        font-size: 25px;
+        font-weight: 700;
+        color: white;
+        margin: 0 0 12px;
+    }
+
+    .welcome-card p {
+        color: rgba(255, 255, 255, .9);
+        font-size: 14px;
+        line-height: 1.7;
+        margin-bottom: 0;
+    }
+
+    .section-heading {
+        max-width: 950px;
+        margin: 0 auto 22px;
+        animation: slideDown 0.7s ease both;
+        animation-delay: 0.15s;
+    }
+
+    .section-heading h2 {
+        font-size: 20px;
+        font-weight: 800;
+        margin: 0 0 7px;
+        color: #263247;
+    }
+
+    .section-heading p {
+        color: #788397;
+        font-size: 13px;
+        margin-bottom: 0;
+    }
+
+    .action-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        width: 100%;
+        max-width: 950px;
+        margin: 0 auto;
+    }
+
+    .action-card {
+        background: #ffffff;
+        padding: 22px;
+        border-radius: 15px;
+        border: 1px solid #e1e5eb;
+        box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+        transition: transform .3s ease, box-shadow .3s ease;
+        display: flex;
+        flex-direction: column;
+        min-height: 250px;
+        opacity: 0;
+        animation: slideUp 0.7s ease forwards;
+    }
+
+    .action-card:nth-child(1) { animation-delay: 0.15s; }
+    .action-card:nth-child(2) { animation-delay: 0.25s; }
+    .action-card:nth-child(3) { animation-delay: 0.35s; }
+    .action-card:nth-child(4) { animation-delay: 0.45s; }
+    .action-card:nth-child(5) { animation-delay: 0.55s; }
+    .action-card:nth-child(6) { animation-delay: 0.65s; }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(30, 42, 65, .09);
+    }
+
+    .action-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 15px;
+    }
+
+    .action-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 21px;
+        transition: transform .3s ease;
+    }
+
+    .action-card:hover .action-icon {
+        transform: scale(1.1);
+    }
+
+    .action-stat-pill {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 20px;
+        background: #f4f6fa;
+        color: #263247;
+    }
+
+    .icon-guru       { background: #fceaea; color: #b80000; }
+    .icon-kelas      { background: #e6f0eb; color: #176b45; }
+    .icon-murid      { background: #f8f0df; color: #a66a00; }
+    .icon-mapel      { background: #eee9f7; color: #7041b8; }
+    .icon-arsip      { background: #e3f2fd; color: #1565c0; }
+    .icon-pengumuman { background: #fceaea; color: #b80000; }
+
+    .action-card h3 {
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 10px;
+        color: #263247;
+    }
+
+    .action-card p {
+        font-size: 12.5px;
+        line-height: 1.7;
+        color: #788397;
+        flex: 1;
+        margin: 0 0 20px;
+    }
+
+    .action-button {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        text-align: center;
+        border-radius: 8px;
+        text-decoration: none;
+        color: white;
+        font-size: 12px;
+        font-weight: bold;
+        transition: .25s ease;
+    }
+
+    .action-button:hover {
+        opacity: .88;
+        color: white;
+        text-decoration: none;
+        transform: translateY(-2px);
+    }
+
+    .button-guru       { background: #b80000; }
+    .button-kelas      { background: #176b45; }
+    .button-murid      { background: #a66a00; }
+    .button-mapel      { background: #7041b8; }
+    .button-arsip      { background: #1565c0; }
+    .button-pengumuman { background: #b80000; }
+
+    .pengumuman-box {
+        max-width: 950px;
+        margin: 0 auto 28px;
+        background: #ffffff;
+        padding: 22px 24px;
+        border-radius: 15px;
+        border: 1px solid #e1e5eb;
+        box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+    }
+
+    @media (max-width: 700px) {
+        .dashboard-content {
+            padding: 14px;
+            border-radius: 14px;
+        }
+        .action-grid {
+            grid-template-columns: 1fr;
+        }
+        .action-card {
+            min-height: 230px;
+        }
+        .welcome-card {
+            padding: 23px 18px;
+        }
+        .welcome-card h1 {
+            font-size: 21px;
         }
     }
 
-    $agendaAdmin = $agenda ?? [];
+    @media (prefers-reduced-motion: reduce) {
+        .dashboard-content,
+        .welcome-card,
+        .section-heading,
+        .action-card {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+            transition: none !important;
+        }
+        .action-card:hover {
+            transform: none;
+        }
+    }
+</style>
+@endpush
+
+@section('content')
+@php
+    $totalSiswaVal      = $totalSiswa ?? 0;
+    $totalGuruVal       = $totalGuru ?? 0;
+    $totalRombelVal     = $totalRombel ?? 0;
+    $totalMapelVal      = $totalMapel ?? 0;
+    $totalArsipVal      = $totalArsip ?? 0;
+    $totalPengumumanVal = $totalPengumuman ?? 0;
+    $agendaAdmin        = $agenda ?? [];
+    $namaAdmin          = auth()->user()->nama ?? auth()->user()->name ?? 'Administrator';
 @endphp
 
-{{-- Page Header --}}
-<div class="page-header-bar">
-    <div>
-        <h2><i class="fa fa-tachometer" style="color:#CC0000; margin-right:8px;"></i>Dashboard Admin</h2>
-        <div class="breadcrumb-trail">Selamat datang kembali &mdash; Sistem Informasi SDN Dr. Samsi</div>
-    </div>
-    <div style="font-size:13px; color:#888;">
-        <i class="fa fa-clock-o" style="color:#CC0000; margin-right:4px;"></i>
-        Semester Ganjil 2026/2027
-    </div>
-</div>
+<div class="dashboard-content">
 
-{{-- Alert Notifikasi (hanya tampil jika ada data baru yang menunggu) --}}
-@if($uploadPendingVal > 0 || $evalBaruVal > 0)
-<div class="admin-alert info">
-    <i class="fa fa-bell" style="color:#FFD700; font-size:16px; margin-top:1px;"></i>
-    <span>
-        Terdapat
-        @if($uploadPendingVal > 0)
-            <strong>{{ $uploadPendingVal }} permintaan upload nilai</strong> dari guru yang belum diverifikasi
-        @endif
-        @if($uploadPendingVal > 0 && $evalBaruVal > 0)
-            dan
-        @endif
-        @if($evalBaruVal > 0)
-            <strong>{{ $evalBaruVal }} form evaluasi</strong> baru yang menunggu persetujuan
-        @endif
-        .
-    </span>
-</div>
-@endif
-
-{{-- Kartu Statistik --}}
-<div class="row">
-    @foreach ($statsKartu as $stat)
-    <div class="col-md-3 col-sm-6 col-xs-12">
-        <div class="stat-card {{ $stat['warna'] === 'yellow' ? 'yellow' : '' }}">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <div class="stat-card-label">{{ $stat['label'] }}</div>
-                    <div class="stat-card-value">{{ $stat['nilai'] }}</div>
-                    <div class="stat-card-desc">{{ $stat['sub'] }}</div>
-                </div>
-                <div style="width:48px; height:48px; border-radius:12px; background:{{ $stat['warna'] === 'yellow' ? '#FFF8E1' : '#FFF5F5' }}; display:flex; align-items:center; justify-content:center;">
-                    <i class="fa {{ $stat['icon'] }}" style="font-size:22px; color:{{ $stat['warna'] === 'yellow' ? '#8B0000' : '#CC0000' }};"></i>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endforeach
-</div>
-
-{{-- Konten Utama --}}
-<div class="row">
-
-    {{-- Kiri: Tabel Upload Nilai Pending --}}
-    <div class="col-lg-8 col-md-7 col-sm-12 col-xs-12">
-        <div class="admin-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid #FFE5E5;">
-                <h4 class="admin-card-title" style="margin:0; border:none; padding:0;">
-                    <i class="fa fa-upload"></i> Permintaan Upload Nilai dari Guru
-                </h4>
-                <a href="{{ route('admin.nilai.upload') }}" class="btn-admin-secondary" style="font-size:12px; padding:6px 12px;">
-                    Lihat Semua <i class="fa fa-arrow-right"></i>
-                </a>
-            </div>
-            <div class="table-responsive">
-                <table class="table admin-table" style="margin:0;">
-                    <thead>
-                        <tr>
-                            <th>Guru</th>
-                            <th>Kelas</th>
-                            <th>Mata Pelajaran</th>
-                            <th>Tanggal</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($itemsUpload as $item)
-                        <tr>
-                            <td style="font-weight:600; color:#1a1a1a;">{{ $item['guru'] }}</td>
-                            <td><span style="background:#FFF5F5; color:#CC0000; padding:3px 10px; border-radius:12px; font-weight:700; font-size:12px;">{{ $item['kelas'] }}</span></td>
-                            <td>{{ $item['mapel'] }}</td>
-                            <td style="color:#888; font-size:12px;">{{ $item['tanggal'] }}</td>
-                            <td>
-                                <span class="badge-status {{ strtolower($item['status']) }}">{{ $item['status'] }}</span>
-                            </td>
-                            <td>
-                                @if ($item['status'] === 'Menunggu')
-                                    <a href="{{ route('admin.nilai.upload') }}" class="btn-admin-primary" style="padding:5px 12px; font-size:12px; border-radius:6px;">
-                                        <i class="fa fa-check"></i> Review
-                                    </a>
-                                @else
-                                    <span style="font-size:12px; color:#aaa;">—</span>
-                                @endif
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="6" style="text-align:center; padding:24px 12px; color:#999;">
-                                Belum ada permintaan upload nilai dari guru.
-                            </td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        {{-- Shortcut Akses Cepat --}}
-        <div class="admin-card">
-            <h4 class="admin-card-title"><i class="fa fa-th-large"></i> Akses Cepat</h4>
-            <div class="row">
-                <div class="col-sm-3 col-xs-6" style="margin-bottom:12px;">
-                    <a href="{{ route('admin.evaluasi') }}" style="display:block; text-align:center; padding:18px 10px; background:#FFF5F5; border-radius:12px; border:1px solid #FFE5E5; text-decoration:none; transition:all 0.2s;"
-                       onmouseover="this.style.background='#FFE5E5';" onmouseout="this.style.background='#FFF5F5';">
-                        <i class="fa fa-clipboard" style="font-size:24px; color:#CC0000; display:block; margin-bottom:8px;"></i>
-                        <span style="font-size:12px; color:#333; font-weight:600;">Evaluasi</span>
-                    </a>
-                </div>
-                <div class="col-sm-3 col-xs-6" style="margin-bottom:12px;">
-                    <a href="{{ route('admin.nilai') }}" style="display:block; text-align:center; padding:18px 10px; background:#FFF8E1; border-radius:12px; border:1px solid #FFE082; text-decoration:none; transition:all 0.2s;"
-                       onmouseover="this.style.background='#FFF3CD';" onmouseout="this.style.background='#FFF8E1';">
-                        <i class="fa fa-graduation-cap" style="font-size:24px; color:#8B0000; display:block; margin-bottom:8px;"></i>
-                        <span style="font-size:12px; color:#333; font-weight:600;">Nilai</span>
-                    </a>
-                </div>
-                <div class="col-sm-3 col-xs-6" style="margin-bottom:12px;">
-                    <a href="{{ route('admin.absensi') }}" style="display:block; text-align:center; padding:18px 10px; background:#E8F5E9; border-radius:12px; border:1px solid #C8E6C9; text-decoration:none; transition:all 0.2s;"
-                       onmouseover="this.style.background='#DCEDC8';" onmouseout="this.style.background='#E8F5E9';">
-                        <i class="fa fa-calendar-check-o" style="font-size:24px; color:#2e7d32; display:block; margin-bottom:8px;"></i>
-                        <span style="font-size:12px; color:#333; font-weight:600;">Absensi</span>
-                    </a>
-                </div>
-                <div class="col-sm-3 col-xs-6" style="margin-bottom:12px;">
-                    <a href="{{ route('admin.arsip') }}" style="display:block; text-align:center; padding:18px 10px; background:#F3E5F5; border-radius:12px; border:1px solid #E1BEE7; text-decoration:none; transition:all 0.2s;"
-                       onmouseover="this.style.background='#EDE7F6';" onmouseout="this.style.background='#F3E5F5';">
-                        <i class="fa fa-archive" style="font-size:24px; color:#6a1b9a; display:block; margin-bottom:8px;"></i>
-                        <span style="font-size:12px; color:#333; font-weight:600;">Arsip</span>
-                    </a>
-                </div>
-            </div>
-        </div>
+    {{-- WELCOME CARD --}}
+    <div class="welcome-card">
+        <h1>Selamat Datang, {{ $namaAdmin }}!</h1>
+        <p>
+            Selamat datang di dashboard admin SDN Dr. Samsi.
+            Silakan gunakan layanan yang tersedia untuk mengelola data guru, kelas, murid,
+            mata pelajaran, arsip sekolah, dan pengumuman akademik.
+        </p>
     </div>
 
-    {{-- Kanan: Agenda Admin --}}
-    <div class="col-lg-4 col-md-5 col-sm-12 col-xs-12">
+    {{-- NOTIFIKASI DINAMIS --}}
+    @if(!empty($notifikasiTerbaru))
+    <div class="admin-alert info" style="max-width:950px; margin:0 auto 24px;">
+        <i class="fa fa-bell" style="color:#a66a00; font-size:16px; margin-top:2px; flex-shrink:0;"></i>
+        <span>
+            <strong>Notifikasi Terbaru:</strong>
+            @foreach($notifikasiTerbaru as $idx => $notif)
+                <a href="{{ $notif['url'] }}" style="color:#7c5700; font-weight:700; text-decoration:underline;">{{ $notif['teks'] }}</a>@if($idx < count($notifikasiTerbaru) - 1), @endif
+            @endforeach
+            .
+        </span>
+    </div>
+    @endif
 
-        {{-- Info Admin --}}
-        <div class="admin-card" style="text-align:center; padding:28px;">
-            <div style="width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,#CC0000,#8B0000); margin:0 auto 14px; display:flex; align-items:center; justify-content:center;">
-                <i class="fa fa-user-circle" style="font-size:36px; color:#FFFFFF;"></i>
-            </div>
-            <div style="font-size:17px; font-weight:800; color:#CC0000; margin-bottom:4px;">Administrator</div>
-            <div style="font-size:12px; color:#888; margin-bottom:14px;">SDN Dr. Samsi</div>
-            <div style="background:#FFF5F5; border-radius:10px; padding:12px; text-align:left; font-size:13px; color:#555;">
-                <div style="margin-bottom:6px;"><i class="fa fa-shield" style="color:#CC0000; width:16px;"></i> <strong>Peran:</strong> Admin / Kepala Sekolah</div>
-                <div style="margin-bottom:6px;"><i class="fa fa-calendar" style="color:#CC0000; width:16px;"></i> <strong>TA:</strong> 2026/2027</div>
-                <div><i class="fa fa-circle" style="color:#2e7d32; width:16px; font-size:10px;"></i> <strong>Status:</strong> <span style="color:#2e7d32; font-weight:700;">Aktif</span></div>
-            </div>
+    {{-- PENGUMUMAN TERBARU --}}
+    <div class="pengumuman-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:2px solid #fceaea;">
+            <h4 style="margin:0; font-size:16px; font-weight:800; color:#b80000; display:flex; align-items:center; gap:8px;">
+                <i class="fa fa-bullhorn"></i> Pengumuman Terbaru
+            </h4>
+            <a href="{{ route('admin.pengumuman') }}" style="font-size:12px; font-weight:700; color:#b80000; text-decoration:none;">
+                Kelola &rarr;
+            </a>
         </div>
-
-        {{-- Agenda --}}
-        <div class="admin-card">
-            <h4 class="admin-card-title"><i class="fa fa-bell"></i> Agenda Mendatang</h4>
-            <ul style="list-style:none; padding:0; margin:0;">
-                @foreach ($agendaAdmin as $agenda)
-                <li style="padding:10px 0; border-bottom:1px dashed #FFE5E5; display:flex; gap:10px;">
-                    <div style="flex-shrink:0; width:36px; height:36px; border-radius:8px; background:#FFF5F5; display:flex; align-items:center; justify-content:center;">
-                        <i class="fa fa-calendar" style="color:#CC0000; font-size:14px;"></i>
+        <ul style="list-style:none; padding:0; margin:0;">
+            @forelse ($agendaAdmin as $agenda)
+                <li style="padding:10px 0; border-bottom:1px dashed #f0e0e0; display:flex; gap:12px; align-items:center;">
+                    <div style="flex-shrink:0; width:38px; height:38px; border-radius:10px; background:#fceaea; display:flex; align-items:center; justify-content:center;">
+                        <i class="fa fa-calendar" style="color:#b80000; font-size:14px;"></i>
                     </div>
                     <div>
-                        <div style="font-size:11px; color:#CC0000; font-weight:700; margin-bottom:2px;">{{ $agenda['tgl'] }}</div>
-                        <div style="font-size:13px; color:#333; font-weight:500; line-height:1.3;">{{ $agenda['judul'] }}</div>
+                        <div style="font-size:11px; color:#b80000; font-weight:700; margin-bottom:2px;">{{ $agenda['tgl'] }}</div>
+                        <div style="font-size:13.5px; color:#263247; font-weight:600; line-height:1.35;">{{ $agenda['judul'] }}</div>
                     </div>
                 </li>
-                @endforeach
-            </ul>
+            @empty
+                <li style="padding:14px 0; text-align:center; color:#788397; font-size:13px;">Belum ada pengumuman.</li>
+            @endforelse
+        </ul>
+    </div>
+
+    {{-- SECTION HEADING --}}
+    <div class="section-heading">
+        <h2>Layanan Administrasi</h2>
+        <p>Pilih layanan pengelolaan data yang ingin Anda akses.</p>
+    </div>
+
+    {{-- GRID LAYANAN ADMIN --}}
+    <div class="action-grid">
+
+        {{-- KARTU DATA GURU --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-guru">
+                    <i class="fa fa-user"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalGuruVal }} Guru</span>
+            </div>
+            <h3>Data Guru</h3>
+            <p>
+                Kelola akun tenaga pengajar, NIP, username login,
+                serta pengaturan password dan status akun guru.
+            </p>
+            <a href="{{ route('admin.guru') }}" class="action-button button-guru">
+                <i class="fa fa-user"></i>
+                Kelola Data Guru
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {{-- KARTU KELAS & WALI KELAS --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-kelas">
+                    <i class="fa fa-building-o"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalRombelVal }} Kelas</span>
+            </div>
+            <h3>Kelas &amp; Wali Kelas</h3>
+            <p>
+                Atur daftar rombongan belajar, tingkat kelas, tahun ajaran,
+                dan penugasan wali kelas di setiap tahun ajaran.
+            </p>
+            <a href="{{ route('admin.kelas') }}" class="action-button button-kelas">
+                <i class="fa fa-building-o"></i>
+                Kelola Kelas &amp; Wali Kelas
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {{-- KARTU DATA MURID --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-murid">
+                    <i class="fa fa-users"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalSiswaVal }} Murid Aktif</span>
+            </div>
+            <h3>Data Murid &amp; Kenaikan Kelas</h3>
+            <p>
+                Kelola data peserta didik, NISN, akun login murid,
+                serta proses kenaikan kelas atau kelulusan massal.
+            </p>
+            <a href="{{ route('admin.murid') }}" class="action-button button-murid">
+                <i class="fa fa-users"></i>
+                Kelola Data Murid
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {{-- KARTU MATA PELAJARAN --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-mapel">
+                    <i class="fa fa-book"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalMapelVal }} Mapel Aktif</span>
+            </div>
+            <h3>Mata Pelajaran</h3>
+            <p>
+                Kelola daftar mata pelajaran kurikulum, kode mapel,
+                nilai KKM, jam pelajaran, dan status keaktifan.
+            </p>
+            <a href="{{ route('admin.mapel') }}" class="action-button button-mapel">
+                <i class="fa fa-book"></i>
+                Kelola Mata Pelajaran
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {{-- KARTU ARSIP SEKOLAH --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-arsip">
+                    <i class="fa fa-archive"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalArsipVal }} Arsip</span>
+            </div>
+            <h3>Arsip Sekolah</h3>
+            <p>
+                Simpan, cari, unduh, perbarui, dan kelola dokumen penting
+                sekolah seperti rapor, surat, PPDB, dan arsip nilai.
+            </p>
+            <a href="{{ route('admin.arsip') }}" class="action-button button-arsip">
+                <i class="fa fa-archive"></i>
+                Kelola Arsip Sekolah
+                <i class="fa fa-arrow-right"></i>
+            </a>
+        </div>
+
+        {{-- KARTU PENGUMUMAN --}}
+        <div class="action-card">
+            <div class="action-card-top">
+                <div class="action-icon icon-pengumuman">
+                    <i class="fa fa-bullhorn"></i>
+                </div>
+                <span class="action-stat-pill">{{ $totalPengumumanVal }} Pengumuman</span>
+            </div>
+            <h3>Pengumuman Sekolah</h3>
+            <p>
+                Publikasikan, perbarui, dan hapus pengumuman resmi sekolah
+                untuk guru, murid, maupun seluruh warga sekolah.
+            </p>
+            <a href="{{ route('admin.pengumuman') }}" class="action-button button-pengumuman">
+                <i class="fa fa-bullhorn"></i>
+                Kelola Pengumuman
+                <i class="fa fa-arrow-right"></i>
+            </a>
         </div>
 
     </div>
+
 </div>
 @endsection

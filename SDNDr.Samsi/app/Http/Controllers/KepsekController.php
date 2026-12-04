@@ -29,17 +29,18 @@ class KepsekController extends Controller
 
         // 2. Mengambil data Nilai Siswa
         try {
-            $nilai = DB::table('nilai_siswa')
-                ->join('users as siswa', 'nilai_siswa.id_siswa', '=', 'siswa.id_user')
-                ->join('users as guru', 'nilai_siswa.id_guru', '=', 'guru.id_user')
+            $nilai = DB::table('nilai')
+                ->join('siswa', 'nilai.siswa_id', '=', 'siswa.id')
+                ->join('users as guru', 'nilai.guru_id', '=', 'guru.id')
                 ->select(
-                    'nilai_siswa.*',
+                    'nilai.*',
+                    'nilai.nilai_akhir as nilai',
                     'siswa.nama as nama_siswa',
-                    'siswa.kelas_jabatan as kelas',
-                    'siswa.kelas_jabatan as kelas_siswa',
-                    'guru.nama as nama_guru'
+                    'siswa.kelas as kelas',
+                    'siswa.kelas as kelas_siswa',
+                    'guru.name as nama_guru'
                 )
-                ->orderBy('nilai_siswa.tahun_ajaran', 'desc')
+                ->orderBy('nilai.created_at', 'desc')
                 ->get();
         } catch (\Exception $e) {
             $nilai = collect();
@@ -48,17 +49,17 @@ class KepsekController extends Controller
         // 3. Mengambil data Absensi
         try {
             $absensi = DB::table('absensi')
-                ->join('users as target', 'absensi.id_target', '=', 'target.id_user')
-                ->join('users as penginput', 'absensi.id_guru_penginput', '=', 'penginput.id_user')
+                ->join('siswa as target', 'absensi.siswa_id', '=', 'target.id')
+                ->leftJoin('users as penginput', 'absensi.dicatat_oleh', '=', 'penginput.id')
                 ->select(
                     'absensi.*',
                     'target.nama as nama_target',
                     'target.nama as nama_orang',
-                    'target.role as role_target',
-                    'target.role as peran',
-                    'target.kelas_jabatan as kelas_jabatan_target',
-                    'penginput.nama as nama_penginput',
-                    'penginput.nama as nama_guru_penginput'
+                    DB::raw("'murid' as role_target"),
+                    DB::raw("'murid' as peran"),
+                    'target.kelas as kelas_jabatan_target',
+                    'penginput.name as nama_penginput',
+                    'penginput.name as nama_guru_penginput'
                 )
                 ->orderBy('absensi.tanggal', 'desc')
                 ->get();
@@ -73,7 +74,7 @@ class KepsekController extends Controller
             'total_nilai'    => $nilai->count(),
             'rata_nilai'     => $nilai->count() > 0 ? number_format($nilai->avg('nilai'), 2) : 0,
             'total_absensi'  => $absensi->count(),
-            'hadir_count'    => $absensi->where('status', 'Hadir')->count(),
+            'hadir_count'    => $absensi->where('status', 'hadir')->count(),
         ];
 
         return view('frontend.content.kepala_sekolah.dashboard_kepsek', [

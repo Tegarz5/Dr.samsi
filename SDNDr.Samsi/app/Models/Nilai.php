@@ -6,33 +6,39 @@ use Illuminate\Database\Eloquent\Model;
 
 class Nilai extends Model
 {
-    protected $table = 'nilai_siswa';
-    protected $primaryKey = 'id_nilai';
-
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = null;
+    protected $table = 'nilai';
 
     protected $fillable = [
-        'id_siswa',
-        'id_guru',
+        'siswa_id',
+        'guru_id',
         'mata_pelajaran',
+        'kelas',
         'semester',
-        'tahun_ajaran',
-        'nilai',
+        'nilai_tugas',
+        'nilai_uts',
+        'nilai_uas',
+        'nilai_akhir',
+        'predikat',
         'catatan',
+        'status',
+        'verified_by',
+        'verified_at',
     ];
 
     protected $casts = [
-        'nilai'      => 'float',
-        'created_at' => 'datetime',
+        'nilai_tugas' => 'float',
+        'nilai_uts'   => 'float',
+        'nilai_uas'   => 'float',
+        'nilai_akhir' => 'float',
+        'verified_at' => 'datetime',
     ];
 
     /**
-     * Relasi ke user siswa.
+     * Relasi ke data siswa.
      */
     public function siswa()
     {
-        return $this->belongsTo(User::class, 'id_siswa', 'id_user');
+        return $this->belongsTo(Siswa::class, 'siswa_id');
     }
 
     /**
@@ -40,18 +46,44 @@ class Nilai extends Model
      */
     public function guru()
     {
-        return $this->belongsTo(User::class, 'id_guru', 'id_user');
+        return $this->belongsTo(User::class, 'guru_id');
     }
 
     /**
-     * Hitung predikat huruf otomatis dari nilai akhir.
+     * Relasi ke user verifikator.
      */
-    public function getPredikatAttribute(): string
+    public function verifikator()
     {
-        $n = (float) $this->nilai;
-        if ($n >= 90) return 'A';
-        if ($n >= 80) return 'B';
-        if ($n >= 70) return 'C';
-        return 'D';
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function getNilaiAttribute()
+    {
+        return $this->attributes['nilai_akhir'] ?? 0;
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+        static::saving(function ($model) {
+            if ($model->nilai_akhir === null || $model->isDirty(['nilai_tugas', 'nilai_uts', 'nilai_uas'])) {
+                if (($model->nilai_uas ?? 0) > 0) {
+                    $model->nilai_akhir = round(
+                        (($model->nilai_tugas ?? 0) * 0.3) +
+                        (($model->nilai_uts   ?? 0) * 0.3) +
+                        (($model->nilai_uas   ?? 0) * 0.4),
+                        2
+                    );
+                } else {
+                    $model->nilai_akhir = round(
+                        (($model->nilai_tugas ?? 0) * 0.4) +
+                        (($model->nilai_uts   ?? 0) * 0.6),
+                        2
+                    );
+                }
+            }
+            $na = (float) ($model->nilai_akhir ?? 0);
+            $model->predikat = $na >= 90 ? 'A' : ($na >= 80 ? 'B' : ($na >= 70 ? 'C' : 'D'));
+        });
     }
 }

@@ -124,11 +124,11 @@
                 @endphp
                 <tr>
                     <td style="color:#aaa; font-size:12px;">{{ $i + 1 }}</td>
-                    <td style="font-size:12px; color:#888;">{{ $siswaRow->nisn ?: ($siswaRow->username ?: '-') }}</td>
+                    <td style="font-size:12px; color:#888;">{{ $siswaRow->nisn ?: '-' }}</td>
                     <td style="font-weight:700; color:#1a1a1a;">{{ $siswaRow->nama }}</td>
                     <td>
                         <span style="background:#FFF5F5; color:#CC0000; padding:3px 10px; border-radius:12px; font-weight:700; font-size:11px;">
-                            {{ $siswaRow->kelas_jabatan ?: '-' }}
+                            {{ $siswaRow->kelas ?: '-' }}
                         </span>
                     </td>
                     <td style="text-align:center; font-weight:800; color:#2e7d32; font-size:15px;">{{ $absen['hadir'] }}</td>
@@ -208,7 +208,7 @@
                 @forelse($riwayatAbsensi as $itemR)
                 @php
                     $namaSiswaR  = $itemR->siswa->nama ?? 'Siswa';
-                    $kelasSiswaR = $itemR->siswa->kelas_jabatan ?? '-';
+                    $kelasSiswaR = $itemR->siswa->kelas ?? $itemR->kelas ?? '-';
                     $tglLabel    = $itemR->tanggal ? $itemR->tanggal->locale('id')->translatedFormat('d M Y') : '-';
                     $rawDate     = $itemR->tanggal ? $itemR->tanggal->format('Y-m-d') : '';
                 @endphp
@@ -229,7 +229,7 @@
                     <td style="text-align:center; white-space:nowrap;">
                         <button type="button"
                                 onclick="showEditAbsensi(this)"
-                                data-id="{{ $itemR->id_absensi }}"
+                                data-id="{{ $itemR->id }}"
                                 data-nama="{{ $namaSiswaR }}"
                                 data-tanggal="{{ $rawDate }}"
                                 data-status="{{ $itemR->status }}"
@@ -239,7 +239,7 @@
                         </button>
                         <button type="button"
                                 onclick="hapusAbsensiAction(this)"
-                                data-id="{{ $itemR->id_absensi }}"
+                                data-id="{{ $itemR->id }}"
                                 data-nama="{{ $namaSiswaR }}"
                                 data-tanggal="{{ $tglLabel }}"
                                 class="btn-admin-secondary" style="padding:4px 8px; font-size:11px; border-radius:6px; background:#ffebee; color:#c62828; border-color:#FFCDD2;" title="Hapus Catatan">
@@ -295,8 +295,8 @@
                 <select name="siswa_id" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                     <option value="">-- Pilih Siswa --</option>
                     @foreach($daftarSiswa as $s)
-                        <option value="{{ $s->id_user }}" {{ old('siswa_id') == $s->id_user ? 'selected' : '' }}>
-                            {{ $s->nama }} ({{ $s->kelas_jabatan ?: 'Tanpa Kelas' }})
+                        <option value="{{ $s->id }}" {{ old('siswa_id') == $s->id ? 'selected' : '' }}>
+                            {{ $s->nama }} ({{ $s->kelas ?: 'Tanpa Kelas' }})
                         </option>
                     @endforeach
                 </select>

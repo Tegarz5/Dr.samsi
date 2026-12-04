@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
-use App\Models\User;
+use App\Models\Siswa;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,49 +48,46 @@ class AbsensiController extends Controller
             ? 'Semua Bulan'
             : Carbon::createFromFormat('Y-m', $bulan)->locale('id')->translatedFormat('F Y');
 
-        // Daftar kelas & siswa aktif dari tabel users
-        $daftarKelas = User::murid()
-            ->where('is_active', true)
-            ->whereNotNull('kelas_jabatan')
-            ->where('kelas_jabatan', '!=', '')
+        // Daftar kelas & siswa aktif dari tabel siswa
+        $daftarKelas = Siswa::where('is_active', true)
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
             ->distinct()
-            ->orderBy('kelas_jabatan')
-            ->pluck('kelas_jabatan');
+            ->orderBy('kelas')
+            ->pluck('kelas');
 
-        $daftarSiswa = User::murid()
-            ->where('is_active', true)
-            ->orderBy('kelas_jabatan')
+        $daftarSiswa = Siswa::where('is_active', true)
+            ->orderBy('kelas')
             ->orderBy('nama')
             ->get();
 
-        $siswaQuery = User::murid()
-            ->where('is_active', true)
-            ->orderBy('kelas_jabatan')
+        $siswaQuery = Siswa::where('is_active', true)
+            ->orderBy('kelas')
             ->orderBy('nama');
 
         if (!empty($kelas)) {
-            $siswaQuery->where('kelas_jabatan', $kelas);
+            $siswaQuery->where('kelas', $kelas);
         }
 
         $semuaSiswa = $siswaQuery->get();
-        $siswaIds   = $semuaSiswa->pluck('id_user');
+        $siswaIds   = $semuaSiswa->pluck('id');
 
         // Ambil data absensi siswa untuk rekap
-        $rekapQuery = Absensi::whereIn('id_target', $siswaIds);
+        $rekapQuery = Absensi::whereIn('siswa_id', $siswaIds);
         if ($bulan !== 'all') {
             [$tahun, $bulanAngka] = explode('-', $bulan);
             $rekapQuery->whereYear('tanggal', (int) $tahun)
                        ->whereMonth('tanggal', (int) $bulanAngka);
         }
         $absensiRows = $rekapQuery->get();
-        $grouped     = $absensiRows->groupBy('id_target');
+        $grouped     = $absensiRows->groupBy('siswa_id');
 
         $rekapAbsensi = $semuaSiswa->map(function ($siswa) use ($grouped) {
-            $rows        = $grouped->get($siswa->id_user, collect());
-            $hadir       = $rows->where('status', 'Hadir')->count();
-            $izin        = $rows->where('status', 'Izin')->count();
-            $sakit       = $rows->where('status', 'Sakit')->count();
-            $alpha       = $rows->where('status', 'Alpa')->count();
+            $rows        = $grouped->get($siswa->id, collect());
+            $hadir       = $rows->where('status', 'hadir')->count();
+            $izin        = $rows->where('status', 'izin')->count();
+            $sakit       = $rows->where('status', 'sakit')->count();
+            $alpha       = $rows->where('status', 'alpha')->count();
             $total       = $hadir + $izin + $sakit + $alpha;
             $persenAngka = $total > 0 ? round(($hadir / $total) * 100) : 0;
 
@@ -114,17 +111,17 @@ class AbsensiController extends Controller
         $totalSakit = $rekapAbsensi->sum('sakit');
         $totalAlpha = $rekapAbsensi->sum('alpha');
 
-        // Riwayat & Pengelolaan Kehadiran Harian: HANYA Alpha (Alpa) saja
+        // Riwayat & Pengelolaan Kehadiran Harian: HANYA Alpha saja
         $riwayatQuery = Absensi::with('siswa')
             ->whereHas('siswa', function ($q) use ($kelas) {
-                $q->whereIn('role', ['siswa', 'murid']);
+                $q->where('is_active', true);
                 if (!empty($kelas)) {
-                    $q->where('kelas_jabatan', $kelas);
+                    $q->where('kelas', $kelas);
                 }
             })
-            ->where('status', 'Alpa')
+            ->where('status', 'alpha')
             ->orderBy('tanggal', 'desc')
-            ->orderBy('id_absensi', 'desc');
+            ->orderBy('id', 'desc');
 
         $riwayatAbsensi = $riwayatQuery->paginate(15)->appends($request->query());
 
@@ -149,10 +146,16 @@ class AbsensiController extends Controller
      */
     public function store(Request $request)
     {
+        $statusInput = strtolower((string) $request->input('status'));
+        if ($statusInput === 'alpa') {
+            $statusInput = 'alpha';
+        }
+        $request->merge(['status' => $statusInput]);
+
         $validated = $request->validate([
-            'siswa_id'   => 'required|integer|exists:users,id_user',
+            'siswa_id'   => 'required|integer|exists:siswa,id',
             'tanggal'    => 'required|date',
-            'status'     => 'required|in:Hadir,Izin,Sakit,Alpa',
+            'status'     => 'required|in:hadir,izin,sakit,alpha',
             'keterangan' => 'nullable|string|max:255',
         ], [
             'siswa_id.required' => 'Siswa wajib dipilih.',
@@ -164,29 +167,30 @@ class AbsensiController extends Controller
             'keterangan.max'    => 'Keterangan maksimal 255 karakter.',
         ]);
 
-        $siswa = User::murid()->where('id_user', $validated['siswa_id'])->first();
-        if (!$siswa) {
-            return redirect()->back()
-                ->withInput()
-                ->with('error', 'User yang dipilih bukan merupakan akun siswa.');
-        }
-
-        $penginputId = auth()->user()->id_user ?? auth()->id();
+        $siswa = Siswa::findOrFail($validated['siswa_id']);
+        $tgl   = Carbon::parse($validated['tanggal']);
+        $bulan = $tgl->format('Y-m');
+        $semester = ((int) $tgl->format('n') >= 7)
+            ? 'Ganjil ' . $tgl->format('Y') . '/' . ($tgl->year + 1)
+            : 'Genap ' . ($tgl->year - 1) . '/' . $tgl->format('Y');
 
         Absensi::updateOrCreate(
             [
-                'id_target' => $siswa->id_user,
-                'tanggal'   => $validated['tanggal'],
+                'siswa_id' => $siswa->id,
+                'tanggal'  => $validated['tanggal'],
             ],
             [
-                'id_guru_penginput' => $penginputId,
-                'status'            => $validated['status'],
-                'keterangan'        => $validated['keterangan'] ?? null,
+                'kelas'        => $siswa->kelas,
+                'bulan'        => $bulan,
+                'semester'     => $semester,
+                'status'       => $validated['status'],
+                'keterangan'   => $validated['keterangan'] ?? null,
+                'dicatat_oleh' => auth()->id(),
             ]
         );
 
         $redirectParams = [
-            'bulan' => Carbon::parse($validated['tanggal'])->format('Y-m'),
+            'bulan' => $bulan,
         ];
         if ($request->filled('filter_kelas')) {
             $redirectParams['kelas'] = $request->input('filter_kelas');
@@ -203,9 +207,15 @@ class AbsensiController extends Controller
     {
         $absen = Absensi::findOrFail($id);
 
+        $statusInput = strtolower((string) $request->input('status'));
+        if ($statusInput === 'alpa') {
+            $statusInput = 'alpha';
+        }
+        $request->merge(['status' => $statusInput]);
+
         $validated = $request->validate([
             'tanggal'    => 'required|date',
-            'status'     => 'required|in:Hadir,Izin,Sakit,Alpa',
+            'status'     => 'required|in:hadir,izin,sakit,alpha',
             'keterangan' => 'nullable|string|max:255',
         ], [
             'tanggal.required' => 'Tanggal absensi wajib diisi.',
@@ -215,9 +225,9 @@ class AbsensiController extends Controller
             'keterangan.max'   => 'Keterangan maksimal 255 karakter.',
         ]);
 
-        $duplikat = Absensi::where('id_target', $absen->id_target)
+        $duplikat = Absensi::where('siswa_id', $absen->siswa_id)
             ->whereDate('tanggal', $validated['tanggal'])
-            ->where('id_absensi', '!=', $absen->id_absensi)
+            ->where('id', '!=', $absen->id)
             ->exists();
 
         if ($duplikat) {
@@ -226,8 +236,10 @@ class AbsensiController extends Controller
                 ->with('error', 'Siswa tersebut sudah memiliki catatan absensi pada tanggal ' . Carbon::parse($validated['tanggal'])->format('d/m/Y') . '.');
         }
 
+        $tgl = Carbon::parse($validated['tanggal']);
         $absen->update([
             'tanggal'    => $validated['tanggal'],
+            'bulan'      => $tgl->format('Y-m'),
             'status'     => $validated['status'],
             'keterangan' => $validated['keterangan'] ?? null,
         ]);

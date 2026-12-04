@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Arsip;
-use App\Models\User;
+use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -52,12 +52,11 @@ class ArsipController extends Controller
             ->sortDesc()
             ->values();
 
-        $kelasSiswa = User::murid()
-            ->where('is_active', true)
-            ->whereNotNull('kelas_jabatan')
-            ->where('kelas_jabatan', '!=', '')
+        $kelasSiswa = Siswa::where('is_active', true)
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
             ->distinct()
-            ->pluck('kelas_jabatan');
+            ->pluck('kelas');
 
         $daftarKelas = collect(['Semua Kelas'])
             ->merge($kelasSiswa)
@@ -86,14 +85,14 @@ class ArsipController extends Controller
             'semester'     => 'nullable|string|max:50',
             'tahun_ajaran' => 'nullable|string|max:20',
             'keterangan'   => 'nullable|string|max:500',
-            'file'         => 'required|file|max:20480|mimes:pdf,xlsx,xls,doc,docx,zip',
+            'file'         => 'required|file|max:10240|mimes:pdf,xlsx,xls,doc,docx,zip,jpg,jpeg,png',
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
-            'jenis.required' => 'Jenis arsip wajib dipilih.',
-            'jenis.in'       => 'Jenis arsip tidak valid.',
+            'jenis.required' => 'Kategori arsip wajib dipilih.',
+            'jenis.in'       => 'Kategori arsip tidak valid.',
             'file.required'  => 'File dokumen wajib diunggah.',
-            'file.max'       => 'Ukuran file maksimal 20 MB.',
-            'file.mimes'     => 'Format file harus PDF, XLSX, XLS, DOC, DOCX, atau ZIP.',
+            'file.max'       => 'Ukuran file maksimal 10 MB.',
+            'file.mimes'     => 'Format file harus PDF, Excel, Word, ZIP, atau Gambar (JPG/PNG).',
         ]);
 
         $file     = $request->file('file');
@@ -101,7 +100,7 @@ class ArsipController extends Controller
         $path     = $file->store('arsip', 'public');
         $ukuran   = $this->formatUkuran($file->getSize());
         $format   = strtoupper($file->getClientOriginalExtension());
-        $adminId  = auth()->user()->id_user ?? auth()->id();
+        $adminId  = auth()->id();
 
         $arsip = Arsip::create([
             'judul'        => trim($validated['judul']),
@@ -135,12 +134,12 @@ class ArsipController extends Controller
             'semester'     => 'nullable|string|max:50',
             'tahun_ajaran' => 'nullable|string|max:20',
             'keterangan'   => 'nullable|string|max:500',
-            'file'         => 'nullable|file|max:20480|mimes:pdf,xlsx,xls,doc,docx,zip',
+            'file'         => 'nullable|file|max:10240|mimes:pdf,xlsx,xls,doc,docx,zip,jpg,jpeg,png',
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
-            'jenis.required' => 'Jenis arsip wajib dipilih.',
-            'file.max'       => 'Ukuran file maksimal 20 MB.',
-            'file.mimes'     => 'Format file harus PDF, XLSX, XLS, DOC, DOCX, atau ZIP.',
+            'jenis.required' => 'Kategori arsip wajib dipilih.',
+            'file.max'       => 'Ukuran file maksimal 10 MB.',
+            'file.mimes'     => 'Format file harus PDF, Excel, Word, ZIP, atau Gambar (JPG/PNG).',
         ]);
 
         $dataUpdate = [

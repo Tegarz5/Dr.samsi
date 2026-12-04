@@ -29,12 +29,12 @@ class Evaluasi extends Model
 
     public function guru()
     {
-        return $this->belongsTo(User::class, 'guru_id', 'id_user');
+        return $this->belongsTo(User::class, 'guru_id');
     }
 
     public function prosesor()
     {
-        return $this->belongsTo(User::class, 'diproses_oleh', 'id_user');
+        return $this->belongsTo(User::class, 'diproses_oleh');
     }
 
     public function getStatusClassAttribute()

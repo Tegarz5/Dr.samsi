@@ -36,6 +36,6 @@ class MataPelajaran extends Model
 
     public function guruPengampu()
     {
-        return $this->belongsTo(User::class, 'guru_pengampu_id', 'id_user');
+        return $this->belongsTo(User::class, 'guru_pengampu_id');
     }
 }

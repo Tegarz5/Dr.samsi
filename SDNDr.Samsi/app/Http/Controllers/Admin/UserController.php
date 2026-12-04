@@ -14,11 +14,11 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::query()->orderBy('id_user', 'desc');
+        $query = User::query()->orderBy('id', 'desc');
 
         if ($request->filled('role')) {
-            if ($request->role === 'siswa') {
-                $query->whereIn('role', ['siswa', 'murid']);
+            if ($request->role === 'siswa' || $request->role === 'murid') {
+                $query->where('role', 'murid');
             } else {
                 $query->where('role', $request->role);
             }
@@ -31,9 +31,9 @@ class UserController extends Controller
         if ($request->filled('cari')) {
             $keyword = trim($request->cari);
             $query->where(function ($q) use ($keyword) {
-                $q->where('nama', 'like', '%' . $keyword . '%')
-                  ->orWhere('username', 'like', '%' . $keyword . '%')
-                  ->orWhere('kelas_jabatan', 'like', '%' . $keyword . '%')
+                $q->where('name', 'like', '%' . $keyword . '%')
+                  ->orWhere('email', 'like', '%' . $keyword . '%')
+                  ->orWhere('jabatan', 'like', '%' . $keyword . '%')
                   ->orWhere('nip', 'like', '%' . $keyword . '%')
                   ->orWhere('nisn', 'like', '%' . $keyword . '%');
             });
@@ -44,7 +44,7 @@ class UserController extends Controller
         $totalUser       = User::count();
         $totalSiswa      = User::murid()->count();
         $totalGuru       = User::guru()->count();
-        $totalAdminKepsek = User::whereIn('role', ['admin', 'kepala_sekolah'])->count();
+        $totalAdminKepsek = User::where('role', 'admin')->count();
 
         return view('admin.users.index', compact(
             'daftarUser',
@@ -60,25 +60,32 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        $emailInput = trim((string) ($request->input('email') ?: $request->input('username')));
+        $nameInput  = trim((string) ($request->input('name') ?: $request->input('nama')));
+        $jabatanInput = $request->input('jabatan') ?: $request->input('kelas_jabatan');
+        $roleInput  = $request->input('role') === 'siswa' ? 'murid' : $request->input('role');
+
         $request->merge([
-            'username' => trim((string) $request->input('username')),
-            'nama'     => trim((string) $request->input('nama')),
+            'email'   => $emailInput,
+            'name'    => $nameInput,
+            'jabatan' => $jabatanInput,
+            'role'    => $roleInput,
         ]);
 
         $validated = $request->validate([
-            'nama'          => 'required|string|max:100',
-            'username'      => ['required', 'string', 'max:50', 'regex:/^\S+$/', 'unique:users,username'],
-            'password'      => 'required|string|min:6|confirmed',
-            'role'          => 'required|in:siswa,guru,kepala_sekolah,admin',
-            'kelas_jabatan' => 'nullable|string|max:50',
-            'nip'           => 'nullable|string|max:255',
-            'nisn'          => 'nullable|string|max:255',
-            'is_active'     => 'nullable|boolean',
+            'name'      => 'required|string|max:255',
+            'email'     => 'required|email|max:255|unique:users,email',
+            'password'  => 'required|string|min:6|confirmed',
+            'role'      => 'required|in:murid,guru,admin',
+            'jabatan'   => 'nullable|string|max:255',
+            'nip'       => 'nullable|string|max:255',
+            'nisn'      => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
         ], [
-            'nama.required'      => 'Nama lengkap wajib diisi.',
-            'username.required'  => 'Username wajib diisi.',
-            'username.regex'     => 'Username tidak boleh mengandung spasi.',
-            'username.unique'    => 'Username sudah digunakan oleh user lain.',
+            'name.required'      => 'Nama lengkap wajib diisi.',
+            'email.required'     => 'Email wajib diisi.',
+            'email.email'        => 'Format email tidak valid.',
+            'email.unique'       => 'Email sudah digunakan oleh user lain.',
             'password.required'  => 'Password wajib diisi.',
             'password.min'       => 'Password minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
@@ -87,18 +94,18 @@ class UserController extends Controller
         ]);
 
         User::create([
-            'nama'          => $validated['nama'],
-            'username'      => $validated['username'],
-            'password'      => Hash::make($validated['password']),
-            'role'          => $validated['role'],
-            'kelas_jabatan' => $validated['kelas_jabatan'] ?? null,
-            'nip'           => $validated['nip'] ?? null,
-            'nisn'          => $validated['nisn'] ?? null,
-            'is_active'     => $request->has('is_active') ? (bool) $request->input('is_active') : true,
+            'name'      => $validated['name'],
+            'email'     => $validated['email'],
+            'password'  => Hash::make($validated['password']),
+            'role'      => $validated['role'],
+            'jabatan'   => $validated['jabatan'] ?? null,
+            'nip'       => $validated['nip'] ?? null,
+            'nisn'      => $validated['nisn'] ?? null,
+            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
         ]);
 
         return redirect()->route('admin.users')
-            ->with('success', 'User "' . $validated['nama'] . '" berhasil ditambahkan.');
+            ->with('success', 'User "' . $validated['name'] . '" berhasil ditambahkan.');
     }
 
     /**
@@ -108,25 +115,32 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        $emailInput = trim((string) ($request->input('email') ?: $request->input('username')));
+        $nameInput  = trim((string) ($request->input('name') ?: $request->input('nama')));
+        $jabatanInput = $request->input('jabatan') ?: $request->input('kelas_jabatan');
+        $roleInput  = $request->input('role') === 'siswa' ? 'murid' : $request->input('role');
+
         $request->merge([
-            'username' => trim((string) $request->input('username')),
-            'nama'     => trim((string) $request->input('nama')),
+            'email'   => $emailInput,
+            'name'    => $nameInput,
+            'jabatan' => $jabatanInput,
+            'role'    => $roleInput,
         ]);
 
         $validated = $request->validate([
-            'nama'          => 'required|string|max:100',
-            'username'      => ['required', 'string', 'max:50', 'regex:/^\S+$/', 'unique:users,username,' . $user->id_user . ',id_user'],
-            'password'      => 'nullable|string|min:6|confirmed',
-            'role'          => 'required|in:siswa,guru,kepala_sekolah,admin',
-            'kelas_jabatan' => 'nullable|string|max:50',
-            'nip'           => 'nullable|string|max:255',
-            'nisn'          => 'nullable|string|max:255',
-            'is_active'     => 'nullable|boolean',
+            'name'      => 'required|string|max:255',
+            'email'     => 'required|email|max:255|unique:users,email,' . $user->id,
+            'password'  => 'nullable|string|min:6|confirmed',
+            'role'      => 'required|in:murid,guru,admin',
+            'jabatan'   => 'nullable|string|max:255',
+            'nip'       => 'nullable|string|max:255',
+            'nisn'      => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
         ], [
-            'nama.required'      => 'Nama lengkap wajib diisi.',
-            'username.required'  => 'Username wajib diisi.',
-            'username.regex'     => 'Username tidak boleh mengandung spasi.',
-            'username.unique'    => 'Username sudah digunakan oleh user lain.',
+            'name.required'      => 'Nama lengkap wajib diisi.',
+            'email.required'     => 'Email wajib diisi.',
+            'email.email'        => 'Format email tidak valid.',
+            'email.unique'       => 'Email sudah digunakan oleh user lain.',
             'password.min'       => 'Password baru minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi password baru tidak cocok.',
             'role.required'      => 'Role user wajib dipilih.',
@@ -134,13 +148,13 @@ class UserController extends Controller
         ]);
 
         $dataUpdate = [
-            'nama'          => $validated['nama'],
-            'username'      => $validated['username'],
-            'role'          => $validated['role'],
-            'kelas_jabatan' => $validated['kelas_jabatan'] ?? null,
-            'nip'           => $validated['nip'] ?? null,
-            'nisn'          => $validated['nisn'] ?? null,
-            'is_active'     => $request->boolean('is_active'),
+            'name'      => $validated['name'],
+            'email'     => $validated['email'],
+            'role'      => $validated['role'],
+            'jabatan'   => $validated['jabatan'] ?? null,
+            'nip'       => $validated['nip'] ?? null,
+            'nisn'      => $validated['nisn'] ?? null,
+            'is_active' => $request->boolean('is_active'),
         ];
 
         if ($request->filled('password')) {
@@ -150,7 +164,7 @@ class UserController extends Controller
         $user->update($dataUpdate);
 
         return redirect()->route('admin.users')
-            ->with('success', 'Data user "' . $user->nama . '" berhasil diperbarui.');
+            ->with('success', 'Data user "' . $user->name . '" berhasil diperbarui.');
     }
 
     /**
@@ -160,7 +174,7 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ((int) $user->id_user === (int) auth()->id()) {
+        if ((int) $user->id === (int) auth()->id()) {
             return redirect()->route('admin.users')
                 ->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan.');
         }
@@ -171,7 +185,7 @@ class UserController extends Controller
         $statusLabel = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         return redirect()->route('admin.users')
-            ->with('success', 'Akun "' . $user->nama . '" berhasil ' . $statusLabel . '.');
+            ->with('success', 'Akun "' . $user->name . '" berhasil ' . $statusLabel . '.');
     }
 
     /**
@@ -181,12 +195,12 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ((int) $user->id_user === (int) auth()->id()) {
+        if ((int) $user->id === (int) auth()->id()) {
             return redirect()->route('admin.users')
                 ->with('error', 'Anda tidak dapat menghapus akun yang sedang digunakan.');
         }
 
-        $nama = $user->nama;
+        $nama = $user->name;
         $user->delete();
 
         return redirect()->route('admin.users')

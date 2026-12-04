@@ -9,10 +9,14 @@ use App\Http\Controllers\MuridController;
 use App\Http\Controllers\Guru\JadwalGuruController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EvaluasiController;
+use App\Http\Controllers\Admin\GuruController as AdminGuruController;
+use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\NilaiController;
 use App\Http\Controllers\Admin\AbsensiController;
 use App\Http\Controllers\Admin\ArsipController;
 use App\Http\Controllers\Admin\MataPelajaranController;
+use App\Http\Controllers\Admin\PengumumanController;
+use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Admin\UserController;
 
 /*
@@ -206,8 +210,37 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
 
     // Mata Pelajaran (CRUD)
     Route::get('mata-pelajaran', [MataPelajaranController::class, 'index'])->name('mapel');
+    Route::get('mapel', [MataPelajaranController::class, 'index'])->name('mapel.alias');
     Route::post('mata-pelajaran', [MataPelajaranController::class, 'store'])->name('mapel.store');
     Route::put('mata-pelajaran/{id}', [MataPelajaranController::class, 'update'])->name('mapel.update');
     Route::post('mata-pelajaran/{id}/toggle-status', [MataPelajaranController::class, 'toggleStatus'])->name('mapel.toggle-status');
     Route::delete('mata-pelajaran/{id}', [MataPelajaranController::class, 'destroy'])->name('mapel.destroy');
+
+    // Data Guru (CRUD)
+    Route::get('guru', [AdminGuruController::class, 'index'])->name('guru');
+    Route::post('guru', [AdminGuruController::class, 'store'])->name('guru.store');
+    Route::put('guru/{id}', [AdminGuruController::class, 'update'])->name('guru.update');
+    Route::put('guru/{id}/password', [AdminGuruController::class, 'updatePassword'])->name('guru.password');
+    Route::delete('guru/{id}', [AdminGuruController::class, 'destroy'])->name('guru.destroy');
+
+    // Kelas & Wali Kelas (CRUD)
+    Route::get('kelas', [KelasController::class, 'index'])->name('kelas');
+    Route::post('kelas', [KelasController::class, 'store'])->name('kelas.store');
+    Route::put('kelas/{id}', [KelasController::class, 'update'])->name('kelas.update');
+    Route::delete('kelas/{id}', [KelasController::class, 'destroy'])->name('kelas.destroy');
+
+    // Data Murid & Kenaikan Kelas (CRUD)
+    Route::get('murid', [SiswaController::class, 'index'])->name('murid');
+    Route::get('siswa', [SiswaController::class, 'index'])->name('siswa');
+    Route::post('murid', [SiswaController::class, 'store'])->name('murid.store');
+    Route::put('murid/{id}', [SiswaController::class, 'update'])->name('murid.update');
+    Route::put('murid/{id}/password', [SiswaController::class, 'updatePassword'])->name('murid.password');
+    Route::post('murid/naik-kelas', [SiswaController::class, 'naikKelas'])->name('murid.naik-kelas');
+    Route::delete('murid/{id}', [SiswaController::class, 'destroy'])->name('murid.destroy');
+
+    // Pengumuman Sekolah (CRUD)
+    Route::get('pengumuman', [PengumumanController::class, 'index'])->name('pengumuman');
+    Route::post('pengumuman', [PengumumanController::class, 'store'])->name('pengumuman.store');
+    Route::put('pengumuman/{id}', [PengumumanController::class, 'update'])->name('pengumuman.update');
+    Route::delete('pengumuman/{id}', [PengumumanController::class, 'destroy'])->name('pengumuman.destroy');
 });

@@ -24,28 +24,30 @@ class Arsip extends Model
 
     public function pengarsip()
     {
-        return $this->belongsTo(User::class, 'diarsip_oleh', 'id_user');
+        return $this->belongsTo(User::class, 'diarsip_oleh');
     }
 
     public function getIkonFormatAttribute()
     {
         return match (strtoupper((string) $this->format_file)) {
-            'PDF'        => 'fa-file-pdf-o',
-            'XLSX', 'XLS' => 'fa-file-excel-o',
-            'ZIP'        => 'fa-file-archive-o',
-            'DOCX', 'DOC' => 'fa-file-word-o',
-            default      => 'fa-file-o',
+            'PDF'                => 'fa-file-pdf-o',
+            'XLSX', 'XLS'        => 'fa-file-excel-o',
+            'ZIP'                => 'fa-file-archive-o',
+            'DOCX', 'DOC'        => 'fa-file-word-o',
+            'JPG', 'JPEG', 'PNG' => 'fa-file-image-o',
+            default              => 'fa-file-o',
         };
     }
 
     public function getWarnaFormatAttribute()
     {
         return match (strtoupper((string) $this->format_file)) {
-            'PDF'        => '#c62828',
-            'XLSX', 'XLS' => '#2e7d32',
-            'ZIP'        => '#6a1b9a',
-            'DOCX', 'DOC' => '#1565c0',
-            default      => '#888',
+            'PDF'                => '#c62828',
+            'XLSX', 'XLS'        => '#2e7d32',
+            'ZIP'                => '#6a1b9a',
+            'DOCX', 'DOC'        => '#1565c0',
+            'JPG', 'JPEG', 'PNG' => '#ef6c00',
+            default              => '#888',
         };
     }
 }

@@ -7,17 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 class Absensi extends Model
 {
     protected $table = 'absensi';
-    protected $primaryKey = 'id_absensi';
-
-    const CREATED_AT = 'created_at';
-    const UPDATED_AT = null;
 
     protected $fillable = [
-        'id_target',
-        'id_guru_penginput',
+        'siswa_id',
+        'kelas',
         'tanggal',
+        'bulan',
+        'semester',
         'status',
         'keterangan',
+        'dicatat_oleh',
     ];
 
     protected $casts = [
@@ -25,11 +24,11 @@ class Absensi extends Model
     ];
 
     /**
-     * Relasi ke user target (siswa yang diabsen).
+     * Relasi ke data siswa.
      */
     public function siswa()
     {
-        return $this->belongsTo(User::class, 'id_target', 'id_user');
+        return $this->belongsTo(Siswa::class, 'siswa_id');
     }
 
     /**
@@ -37,6 +36,16 @@ class Absensi extends Model
      */
     public function pencatat()
     {
-        return $this->belongsTo(User::class, 'id_guru_penginput', 'id_user');
+        return $this->belongsTo(User::class, 'dicatat_oleh');
+    }
+
+    public function scopeBulan($query, $bulan)
+    {
+        return $query->where('bulan', $bulan);
+    }
+
+    public function scopeKelas($query, $kelas)
+    {
+        return $query->where('kelas', $kelas);
     }
 }

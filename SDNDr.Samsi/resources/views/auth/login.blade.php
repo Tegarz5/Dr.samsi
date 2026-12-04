@@ -16,7 +16,7 @@
                                 <i class="fa fa-graduation-cap"></i>
                             </div>
                             <h2 style="font-size:22px; font-weight:800; color:#8B0000; margin:0 0 6px;">Portal Akademik SDN Dr. Samsi</h2>
-                            <p style="color:#666; font-size:13px; margin:0;">Masukkan username dan password akun Anda</p>
+                            <p style="color:#666; font-size:13px; margin:0;">Masukkan email / username dan password akun Anda</p>
                         </div>
 
                         @if ($errors->any())
@@ -29,8 +29,8 @@
                         <form action="{{ route('login.post') }}" method="POST">
                             @csrf
                             <div class="form-group" style="margin-bottom:18px;">
-                                <label style="font-weight:600; color:#333; margin-bottom:6px; display:block;">Username</label>
-                                <input type="text" name="username" value="{{ old('username') }}" class="form-control" placeholder="Contoh: kepsek01, guru_siti, siswa_ahmad, admin" required autofocus style="height:44px; border-radius:8px; border:1px solid #FFD0D0;">
+                                <label style="font-weight:600; color:#333; margin-bottom:6px; display:block;">Email / Username / NISN</label>
+                                <input type="text" name="username" value="{{ old('username') }}" class="form-control" placeholder="Contoh: admin@sdndrsamsi.sch.id atau username" required autofocus style="height:44px; border-radius:8px; border:1px solid #FFD0D0;">
                             </div>
                             <div class="form-group" style="margin-bottom:22px;">
                                 <label style="font-weight:600; color:#333; margin-bottom:6px; display:block;">Password</label>

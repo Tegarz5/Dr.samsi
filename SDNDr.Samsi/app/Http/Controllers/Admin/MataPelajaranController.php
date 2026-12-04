@@ -14,7 +14,7 @@ class MataPelajaranController extends Controller
      */
     public function index(Request $request)
     {
-        $query = MataPelajaran::with('guruPengampu')->orderBy('id', 'desc');
+        $query = MataPelajaran::with('guruPengampu')->orderBy('kode_mapel');
 
         if ($request->filled('kategori')) {
             $query->where('kategori', $request->kategori);
@@ -46,7 +46,7 @@ class MataPelajaranController extends Controller
 
         $daftarGuru = User::guru()
             ->where('is_active', true)
-            ->orderBy('nama')
+            ->orderBy('name')
             ->get();
 
         return view('admin.mapel.index', compact(
@@ -72,11 +72,11 @@ class MataPelajaranController extends Controller
         $validated = $request->validate([
             'kode_mapel'       => ['required', 'string', 'max:20', 'regex:/^\S+$/', 'unique:mata_pelajaran,kode_mapel'],
             'nama_mapel'       => 'required|string|max:100|unique:mata_pelajaran,nama_mapel',
-            'kategori'         => 'required|in:Wajib,Muatan Lokal,Projek P5,Ekstrakurikuler',
-            'tingkat_kelas'    => 'required|string|max:50',
+            'kategori'         => 'nullable|in:Wajib,Muatan Lokal,Projek P5,Ekstrakurikuler',
+            'tingkat_kelas'    => 'nullable|string|max:50',
             'kkm'              => 'required|integer|min:0|max:100',
-            'jam_per_minggu'   => 'required|integer|min:1|max:20',
-            'guru_pengampu_id' => 'nullable|exists:users,id_user',
+            'jam_per_minggu'   => 'nullable|integer|min:1|max:20',
+            'guru_pengampu_id' => 'nullable|exists:users,id',
             'deskripsi'        => 'nullable|string|max:500',
             'is_active'        => 'nullable|boolean',
         ], [
@@ -85,22 +85,19 @@ class MataPelajaranController extends Controller
             'kode_mapel.unique'     => 'Kode mata pelajaran sudah digunakan.',
             'nama_mapel.required'   => 'Nama mata pelajaran wajib diisi.',
             'nama_mapel.unique'     => 'Nama mata pelajaran sudah terdaftar.',
-            'kategori.required'     => 'Kategori mata pelajaran wajib dipilih.',
-            'tingkat_kelas.required'=> 'Tingkat kelas wajib dipilih.',
             'kkm.required'          => 'Nilai KKM wajib diisi.',
             'kkm.min'               => 'KKM minimal 0.',
             'kkm.max'               => 'KKM maksimal 100.',
-            'jam_per_minggu.required'=> 'Jam pelajaran per minggu wajib diisi.',
         ]);
 
         MataPelajaran::create([
             'kode_mapel'       => $validated['kode_mapel'],
             'nama_mapel'       => $validated['nama_mapel'],
-            'kategori'         => $validated['kategori'],
-            'tingkat_kelas'    => $validated['tingkat_kelas'],
+            'kategori'         => $validated['kategori'] ?? 'Wajib',
+            'tingkat_kelas'    => $validated['tingkat_kelas'] ?? 'Semua Kelas',
             'kkm'              => $validated['kkm'],
-            'jam_per_minggu'   => $validated['jam_per_minggu'],
-            'guru_pengampu_id' => $validated['guru_pengampu_id'] ?: null,
+            'jam_per_minggu'   => $validated['jam_per_minggu'] ?? 2,
+            'guru_pengampu_id' => !empty($validated['guru_pengampu_id']) ? $validated['guru_pengampu_id'] : null,
             'deskripsi'        => $validated['deskripsi'] ?? null,
             'is_active'        => $request->has('is_active') ? (bool) $request->input('is_active') : true,
         ]);
@@ -124,11 +121,11 @@ class MataPelajaranController extends Controller
         $validated = $request->validate([
             'kode_mapel'       => ['required', 'string', 'max:20', 'regex:/^\S+$/', 'unique:mata_pelajaran,kode_mapel,' . $mapel->id],
             'nama_mapel'       => 'required|string|max:100|unique:mata_pelajaran,nama_mapel,' . $mapel->id,
-            'kategori'         => 'required|in:Wajib,Muatan Lokal,Projek P5,Ekstrakurikuler',
-            'tingkat_kelas'    => 'required|string|max:50',
+            'kategori'         => 'nullable|in:Wajib,Muatan Lokal,Projek P5,Ekstrakurikuler',
+            'tingkat_kelas'    => 'nullable|string|max:50',
             'kkm'              => 'required|integer|min:0|max:100',
-            'jam_per_minggu'   => 'required|integer|min:1|max:20',
-            'guru_pengampu_id' => 'nullable|exists:users,id_user',
+            'jam_per_minggu'   => 'nullable|integer|min:1|max:20',
+            'guru_pengampu_id' => 'nullable|exists:users,id',
             'deskripsi'        => 'nullable|string|max:500',
             'is_active'        => 'nullable|boolean',
         ], [
@@ -137,21 +134,19 @@ class MataPelajaranController extends Controller
             'kode_mapel.unique'     => 'Kode mata pelajaran sudah digunakan.',
             'nama_mapel.required'   => 'Nama mata pelajaran wajib diisi.',
             'nama_mapel.unique'     => 'Nama mata pelajaran sudah terdaftar.',
-            'kategori.required'     => 'Kategori mata pelajaran wajib dipilih.',
-            'tingkat_kelas.required'=> 'Tingkat kelas wajib dipilih.',
             'kkm.required'          => 'Nilai KKM wajib diisi.',
         ]);
 
         $mapel->update([
             'kode_mapel'       => $validated['kode_mapel'],
             'nama_mapel'       => $validated['nama_mapel'],
-            'kategori'         => $validated['kategori'],
-            'tingkat_kelas'    => $validated['tingkat_kelas'],
+            'kategori'         => $validated['kategori'] ?? $mapel->kategori ?? 'Wajib',
+            'tingkat_kelas'    => $validated['tingkat_kelas'] ?? $mapel->tingkat_kelas ?? 'Semua Kelas',
             'kkm'              => $validated['kkm'],
-            'jam_per_minggu'   => $validated['jam_per_minggu'],
-            'guru_pengampu_id' => $validated['guru_pengampu_id'] ?: null,
-            'deskripsi'        => $validated['deskripsi'] ?? null,
-            'is_active'        => $request->boolean('is_active'),
+            'jam_per_minggu'   => $validated['jam_per_minggu'] ?? $mapel->jam_per_minggu ?? 2,
+            'guru_pengampu_id' => !empty($validated['guru_pengampu_id']) ? $validated['guru_pengampu_id'] : null,
+            'deskripsi'        => $validated['deskripsi'] ?? $mapel->deskripsi,
+            'is_active'        => $request->has('is_active') ? $request->boolean('is_active') : $mapel->is_active,
         ]);
 
         return redirect()->route('admin.mapel')

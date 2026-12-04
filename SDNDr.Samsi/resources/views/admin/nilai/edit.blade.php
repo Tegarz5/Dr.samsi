@@ -25,27 +25,27 @@
                 <i class="fa fa-user"></i> Data Nilai Siswa
             </h4>
 
-            <form action="{{ route('admin.nilai.update', $nilai->id_nilai) }}" method="POST">
+            <form action="{{ route('admin.nilai.update', $nilai->id) }}" method="POST">
                 @csrf
                 @method('PUT')
 
                 <div class="row" style="margin-bottom:18px;">
                     <div class="col-md-6 col-sm-12" style="margin-bottom:12px;">
                         <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Siswa *</label>
-                        <select name="id_siswa" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                        <select name="siswa_id" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                             @foreach($daftarSiswa as $s)
-                                <option value="{{ $s->id_user }}" {{ old('id_siswa', $nilai->id_siswa) == $s->id_user ? 'selected' : '' }}>
-                                    {{ $s->nama }} ({{ $s->kelas_jabatan ?: 'Tanpa Kelas' }})
+                                <option value="{{ $s->id }}" {{ old('siswa_id', $nilai->siswa_id) == $s->id ? 'selected' : '' }}>
+                                    {{ $s->nama }} ({{ $s->kelas ?: 'Tanpa Kelas' }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-6 col-sm-12" style="margin-bottom:12px;">
                         <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Guru Pengampu *</label>
-                        <select name="id_guru" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                        <select name="guru_id" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
                             @foreach($daftarGuru as $g)
-                                <option value="{{ $g->id_user }}" {{ old('id_guru', $nilai->id_guru) == $g->id_user ? 'selected' : '' }}>
-                                    {{ $g->nama }}{{ $g->kelas_jabatan ? ' (' . $g->kelas_jabatan . ')' : '' }}
+                                <option value="{{ $g->id }}" {{ old('guru_id', $nilai->guru_id) == $g->id ? 'selected' : '' }}>
+                                    {{ $g->name }}{{ $g->jabatan ? ' (' . $g->jabatan . ')' : '' }}
                                 </option>
                             @endforeach
                         </select>
