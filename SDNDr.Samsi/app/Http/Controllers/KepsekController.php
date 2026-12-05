@@ -3,88 +3,107 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class KepsekController extends Controller
 {
     public function index()
     {
-        // 1. Mengambil data Hasil Evaluasi Guru
         try {
-            $evaluasi = DB::table('evaluasi_guru')
-                ->join('users as guru', 'evaluasi_guru.id_guru_dinilai', '=', 'guru.id_user')
-                ->join('users as pengisi', 'evaluasi_guru.id_pengisi', '=', 'pengisi.id_user')
-                ->select(
-                    'evaluasi_guru.*',
-                    'guru.nama as nama_guru',
-                    'guru.kelas_jabatan as jabatan_guru',
-                    'pengisi.nama as nama_pengisi',
-                    'pengisi.role as role_pengisi'
-                )
-                ->orderBy('evaluasi_guru.tanggal', 'desc')
-                ->get();
-        } catch (\Exception $e) {
-            $evaluasi = collect();
+            $siswaRows = DB::table('users')->whereIn('role', ['siswa', 'murid'])->get();
+            $daftarGuru = DB::table('users')->where('role', 'guru')->orderBy('nama')->get();
+            $nilaiRows = DB::table('nilai_siswa')->get();
+            $absensiRows = DB::table('absensi')->get();
+        } catch (\Throwable $e) {
+            $siswaRows = collect();
+            $daftarGuru = collect();
+            $nilaiRows = collect();
+            $absensiRows = collect();
         }
 
-        // 2. Mengambil data Nilai Siswa
+        $totalSiswa = $siswaRows->count();
+        $totalGuru = $daftarGuru->count();
+        $totalAbsensi = $absensiRows->count();
+        $totalHadir = $absensiRows->where('status', 'Hadir')->count();
+        $persenHadir = $totalAbsensi > 0 ? round(($totalHadir / $totalAbsensi) * 100, 1) : 100;
+        $rataNilaiSekolah = round($nilaiRows->avg('nilai') ?? 0, 1);
+
+        $rekapPerKelas = $siswaRows
+            ->groupBy(fn($s) => $s->kelas_jabatan ?: 'Belum Ada Kelas')
+            ->map(function ($group, $kelas) use ($nilaiRows, $absensiRows, $daftarGuru) {
+                $siswaIds = $group->pluck('id_user')->all();
+                $nilaiAvg = $nilaiRows->whereIn('id_siswa', $siswaIds)->avg('nilai');
+                $absKelas = $absensiRows->whereIn('id_target', $siswaIds);
+                $absTotal = $absKelas->count();
+                $absHadir = $absKelas->where('status', 'Hadir')->count();
+
+                $wali = $daftarGuru->first(function ($g) use ($kelas) {
+                    return $g->kelas_jabatan && strcasecmp(trim($g->kelas_jabatan), trim($kelas)) === 0;
+                });
+
+                return [
+                    'kelas'        => $kelas,
+                    'wali_kelas'   => $wali?->nama ?? '-',
+                    'jumlah_siswa' => $group->count(),
+                    'rata_nilai'   => $nilaiAvg ? round($nilaiAvg, 1) : 0,
+                    'persen_hadir' => $absTotal > 0 ? round(($absHadir / $absTotal) * 100, 1) : 100,
+                ];
+            })
+            ->sortBy('kelas')
+            ->values();
+
         try {
-            $nilai = DB::table('nilai')
-                ->join('siswa', 'nilai.siswa_id', '=', 'siswa.id')
-                ->join('users as guru', 'nilai.guru_id', '=', 'guru.id')
-                ->select(
-                    'nilai.*',
-                    'nilai.nilai_akhir as nilai',
-                    'siswa.nama as nama_siswa',
-                    'siswa.kelas as kelas',
-                    'siswa.kelas as kelas_siswa',
-                    'guru.name as nama_guru'
-                )
-                ->orderBy('nilai.created_at', 'desc')
+            $daftarSupervisi = DB::table('supervisi_guru')
+                ->join('users as guru', 'supervisi_guru.guru_id', '=', 'guru.id_user')
+                ->select('supervisi_guru.*', 'guru.nama as nama_guru')
+                ->orderBy('supervisi_guru.tanggal', 'desc')
                 ->get();
-        } catch (\Exception $e) {
-            $nilai = collect();
+        } catch (\Throwable $e) {
+            $daftarSupervisi = collect();
         }
 
-        // 3. Mengambil data Absensi
-        try {
-            $absensi = DB::table('absensi')
-                ->join('siswa as target', 'absensi.siswa_id', '=', 'target.id')
-                ->leftJoin('users as penginput', 'absensi.dicatat_oleh', '=', 'penginput.id')
-                ->select(
-                    'absensi.*',
-                    'target.nama as nama_target',
-                    'target.nama as nama_orang',
-                    DB::raw("'murid' as role_target"),
-                    DB::raw("'murid' as peran"),
-                    'target.kelas as kelas_jabatan_target',
-                    'penginput.name as nama_penginput',
-                    'penginput.name as nama_guru_penginput'
-                )
-                ->orderBy('absensi.tanggal', 'desc')
-                ->get();
-        } catch (\Exception $e) {
-            $absensi = collect();
-        }
+        return view('frontend.content.kepala_sekolah.dashboard_kepsek', compact(
+            'totalSiswa',
+            'totalGuru',
+            'persenHadir',
+            'rataNilaiSekolah',
+            'rekapPerKelas',
+            'daftarSupervisi',
+            'daftarGuru'
+        ));
+    }
 
-        // Ringkasan Statistik untuk Kartu Atas
-        $ringkasan = [
-            'total_evaluasi' => $evaluasi->count(),
-            'rata_skor'      => $evaluasi->count() > 0 ? number_format($evaluasi->avg('skor'), 1) : 0,
-            'total_nilai'    => $nilai->count(),
-            'rata_nilai'     => $nilai->count() > 0 ? number_format($nilai->avg('nilai'), 2) : 0,
-            'total_absensi'  => $absensi->count(),
-            'hadir_count'    => $absensi->where('status', 'hadir')->count(),
-        ];
-
-        return view('frontend.content.kepala_sekolah.dashboard_kepsek', [
-            'data_evaluasi' => $evaluasi,
-            'data_nilai'    => $nilai,
-            'data_absen'    => $absensi,
-            'evaluasi'      => $evaluasi,
-            'nilai'         => $nilai,
-            'absensi'       => $absensi,
-            'ringkasan'     => $ringkasan
+    public function storeSupervisi(Request $request)
+    {
+        $request->validate([
+            'guru_id' => 'required|integer|exists:users,id_user',
+            'tanggal' => 'required|date',
+            'skor'    => 'required|integer|min:1|max:100',
+            'aspek'   => 'required|string|max:150',
+            'catatan' => 'nullable|string|max:1000',
         ]);
+
+        DB::table('supervisi_guru')->insert([
+            'guru_id'    => (int) $request->input('guru_id'),
+            'kepsek_id'  => Auth::id(),
+            'tanggal'    => $request->input('tanggal'),
+            'skor'       => (int) $request->input('skor'),
+            'aspek'      => $request->input('aspek'),
+            'catatan'    => $request->input('catatan'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('kepsek.dashboard')
+            ->with('success', 'Catatan supervisi guru berhasil disimpan.');
+    }
+
+    public function destroySupervisi($id)
+    {
+        DB::table('supervisi_guru')->where('id', (int) $id)->delete();
+
+        return redirect()->route('kepsek.dashboard')
+            ->with('success', 'Catatan supervisi berhasil dihapus.');
     }
 }

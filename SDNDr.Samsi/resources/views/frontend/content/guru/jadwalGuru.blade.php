@@ -86,18 +86,8 @@
             <div class="menu-label">Akademik</div>
             <ul class="sidebar-menu">
                 <li>
-                    <a href="{{ route('guru.jadwal') }}" class="active">
-                        <i class="fa fa-calendar"></i> Jadwal Mengajar
-                    </a>
-                </li>
-                <li>
                     <a href="{{ route('guru.absensi') }}">
                         <i class="fa fa-check-square-o"></i> Absensi
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('guru.materi') }}">
-                        <i class="fa fa-book"></i> Materi & Tugas
                     </a>
                 </li>
                 <li>

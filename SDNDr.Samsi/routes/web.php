@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\MataPelajaranController;
 use App\Http\Controllers\Admin\PengumumanController;
 use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Murid\AbsensiMuridController;
 
 /*
 |--------------------------------------------------------------------------
@@ -76,9 +77,11 @@ Route::get('ppdb', function () {
     return view('frontend.content.ppdb');
 })->name('ppdb');
 
-Route::get('/kepala-sekolah/dashboard', [KepsekController::class, 'index'])
-    ->middleware('role:kepala_sekolah')
-    ->name('kepsek.dashboard');
+Route::middleware('role:kepala_sekolah')->group(function () {
+    Route::get('/kepala-sekolah/dashboard', [KepsekController::class, 'index'])->name('kepsek.dashboard');
+    Route::post('/kepala-sekolah/supervisi', [KepsekController::class, 'storeSupervisi'])->name('kepsek.supervisi.store');
+    Route::delete('/kepala-sekolah/supervisi/{id}', [KepsekController::class, 'destroySupervisi'])->name('kepsek.supervisi.destroy');
+});
 
 Route::get('register', function () {
     return view('frontend.content.ppdb');
@@ -139,6 +142,9 @@ Route::post('dashboard/guru/materi-tugas/simpan', [GuruController::class, 'mater
 Route::post('dashboard/guru/materi-tugas/hapus/{id}', [GuruController::class, 'materiHapus'])->name('guru.materi.hapus');
 Route::get('dashboard/guru/nilai', [GuruController::class, 'nilai'])->name('guru.nilai');
 Route::post('dashboard/guru/nilai/simpan', [GuruController::class, 'nilaiSimpan'])->name('guru.nilai.simpan');
+Route::post('dashboard/guru/nilai/tambah', [GuruController::class, 'nilaiTambah'])->name('guru.nilai.tambah');
+Route::get('dashboard/guru/ulasan', [GuruController::class, 'ulasanCreate'])->name('guru.ulasan.create');
+Route::post('dashboard/guru/ulasan', [GuruController::class, 'ulasanStore'])->name('guru.ulasan.store');
 
 }); // End Guru Routes
 
@@ -148,7 +154,7 @@ Route::post('dashboard/guru/nilai/simpan', [GuruController::class, 'nilaiSimpan'
 Route::middleware('role:siswa,murid')->group(function () {
     Route::get('dashboard/murid', [MuridController::class, 'dashboard'])->name('dashboard.murid');
     Route::get('murid/nilai', [MuridController::class, 'nilai'])->name('murid.nilai.index');
-    Route::get('murid/absensi', [MuridController::class, 'absensi'])->name('murid.absensi.index');
+    Route::get('murid/absensi', [AbsensiMuridController::class, 'index'])->name('murid.absensi.index');
     Route::get('murid/ulasan', [MuridController::class, 'ulasanCreate'])->name('murid.ulasan.create');
     Route::post('murid/ulasan', [MuridController::class, 'ulasanStore'])->name('murid.ulasan.store');
     Route::get('dashboard/murid/khs', [MuridController::class, 'khs'])->name('murid.khs.index');

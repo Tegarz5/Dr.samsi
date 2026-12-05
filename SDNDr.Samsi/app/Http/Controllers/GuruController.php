@@ -149,12 +149,16 @@ class GuruController extends Controller
 
         $daftarSiswa = $siswaList->map(function ($s) use ($absenExisting) {
             $existing = $absenExisting->get($s->id);
+            $status = $existing ? ucfirst($existing->status) : 'Hadir';
+            if (strtolower($status) === 'alpha') {
+                $status = 'Alpa';
+            }
             return [
                 'id_user'    => $s->id,
                 'nisn'       => $s->nisn,
                 'nama'       => $s->nama,
                 'kelas'      => $s->kelas ?: '-',
-                'status'     => $existing ? ucfirst($existing->status) : 'Hadir',
+                'status'     => $status,
                 'keterangan' => $existing->keterangan ?? '',
             ];
         })->toArray();
@@ -315,6 +319,9 @@ class GuruController extends Controller
 
         $daftarNilai = $siswaList->map(function ($s) use ($nilaiExisting, $kkm, &$totalNilaiAkhir, &$jumlahTuntas) {
             $existing = $nilaiExisting->get($s->id);
+            $tugas = $existing ? (float) ($existing->nilai_tugas ?? 0) : 0;
+            $uts   = $existing ? (float) ($existing->nilai_uts ?? 0) : 0;
+            $uas   = $existing ? (float) ($existing->nilai_uas ?? 0) : 0;
             $akhir = $existing ? (float) $existing->nilai_akhir : 0;
 
             if ($akhir >= 90) $predikat = 'A';
@@ -331,6 +338,9 @@ class GuruController extends Controller
                 'id_nilai' => $existing->id ?? null,
                 'nisn'     => $s->nisn,
                 'nama'     => $s->nama,
+                'tugas'    => $tugas,
+                'uts'      => $uts,
+                'uas'      => $uas,
                 'akhir'    => $akhir,
                 'catatan'  => $existing->catatan ?? '',
                 'predikat' => $predikat,
@@ -356,11 +366,27 @@ class GuruController extends Controller
         $tahunAjaran = $request->input('tahun_ajaran', '2026/2027');
         $semesterFull = trim($semester . ' ' . $tahunAjaran);
 
-        $nilaiInputs = $request->input('nilai', []);
+        $tugasInputs   = $request->input('nilai_tugas', []);
+        $utsInputs     = $request->input('nilai_uts', []);
+        $uasInputs     = $request->input('nilai_uas', []);
+        $nilaiInputs   = $request->input('nilai', []);
         $catatanInputs = $request->input('catatan', []);
 
-        foreach ($nilaiInputs as $siswaId => $angka) {
-            $nilaiFinal = round(min(100, max(0, (float) $angka)), 2);
+        $siswaIds = !empty($tugasInputs) ? array_keys($tugasInputs) : array_keys($nilaiInputs);
+
+        foreach ($siswaIds as $siswaId) {
+            if (!empty($tugasInputs)) {
+                $tugas = min(100, max(0, (float) ($tugasInputs[$siswaId] ?? 0)));
+                $uts   = min(100, max(0, (float) ($utsInputs[$siswaId] ?? 0)));
+                $uas   = min(100, max(0, (float) ($uasInputs[$siswaId] ?? 0)));
+                $nilaiFinal = round(($tugas * 0.30) + ($uts * 0.30) + ($uas * 0.40), 2);
+            } else {
+                $nilaiFinal = round(min(100, max(0, (float) ($nilaiInputs[$siswaId] ?? 0))), 2);
+                $tugas = $nilaiFinal;
+                $uts   = $nilaiFinal;
+                $uas   = $nilaiFinal;
+            }
+
             $predikat = $nilaiFinal >= 90 ? 'A' : ($nilaiFinal >= 80 ? 'B' : ($nilaiFinal >= 70 ? 'C' : 'D'));
             $siswa = DB::table('siswa')->where('id', (int) $siswaId)->first();
 
@@ -373,9 +399,9 @@ class GuruController extends Controller
                 [
                     'guru_id'     => $guruId,
                     'kelas'       => $siswa->kelas ?? $kelas,
-                    'nilai_tugas' => $nilaiFinal,
-                    'nilai_uts'   => $nilaiFinal,
-                    'nilai_uas'   => $nilaiFinal,
+                    'nilai_tugas' => $tugas,
+                    'nilai_uts'   => $uts,
+                    'nilai_uas'   => $uas,
                     'nilai_akhir' => $nilaiFinal,
                     'predikat'    => $predikat,
                     'catatan'     => $catatanInputs[$siswaId] ?? null,
@@ -392,5 +418,110 @@ class GuruController extends Controller
             'semester'     => $semester,
             'tahun_ajaran' => $tahunAjaran,
         ])->with('success', "Nilai kelas $kelas ($mapel) berhasil disimpan ke database!");
+    }
+
+    public function nilaiTambah(Request $request)
+    {
+        $request->validate([
+            'id_siswa'       => 'required|integer|exists:siswa,id',
+            'mata_pelajaran' => 'required|string|max:100',
+            'jenis_tugas'    => 'required|string|max:50',
+            'nama_tugas'     => 'required|string|max:150',
+            'nilai'          => 'required|numeric|min:0|max:100',
+            'catatan'        => 'nullable|string|max:255',
+        ]);
+
+        $siswaId      = (int) $request->input('id_siswa');
+        $siswa        = DB::table('siswa')->where('id', $siswaId)->first();
+        $mapel        = $request->input('mata_pelajaran');
+        $semester     = $request->input('semester', 'Ganjil');
+        $tahunAjaran  = $request->input('tahun_ajaran', '2026/2027');
+        $semesterFull = trim($semester . ' ' . $tahunAjaran);
+        $nilaiFinal   = round(min(100, max(0, (float) $request->input('nilai'))), 2);
+        $predikat     = $nilaiFinal >= 90 ? 'A' : ($nilaiFinal >= 80 ? 'B' : ($nilaiFinal >= 70 ? 'C' : 'D'));
+        $catatanLabel = trim($request->input('jenis_tugas') . ' - ' . $request->input('nama_tugas'));
+        $catatan      = $request->filled('catatan') ? $catatanLabel . ': ' . $request->input('catatan') : $catatanLabel;
+
+        DB::table('nilai')->updateOrInsert(
+            [
+                'siswa_id'       => $siswaId,
+                'mata_pelajaran' => $mapel,
+                'semester'       => $semesterFull,
+            ],
+            [
+                'guru_id'     => Auth::id(),
+                'kelas'       => $siswa->kelas ?? '-',
+                'nilai_tugas' => $nilaiFinal,
+                'nilai_uts'   => $nilaiFinal,
+                'nilai_uas'   => $nilaiFinal,
+                'nilai_akhir' => $nilaiFinal,
+                'predikat'    => $predikat,
+                'catatan'     => $catatan,
+                'status'      => 'menunggu',
+                'updated_at'  => now(),
+                'created_at'  => now(),
+            ]
+        );
+
+        return redirect()->back()->with('success', 'Nilai tugas baru berhasil ditambahkan!');
+    }
+
+    public function ulasanCreate()
+    {
+        $dataGuru = DB::table('users')
+            ->where('role', 'guru')
+            ->where('id', '!=', Auth::id())
+            ->get()
+            ->map(function ($g) {
+                return [
+                    'id'        => $g->id,
+                    'nama'      => $g->name,
+                    'mapel'     => $g->jabatan ?: 'Tenaga Pengajar',
+                    'deskripsi' => 'Tenaga pengajar aktif SDN Dr. Samsi.',
+                    'foto'      => $g->foto ?? null,
+                ];
+            });
+
+        return view('frontend.content.guru.ulasanSesamaGuru', compact('dataGuru'));
+    }
+
+    public function ulasanStore(Request $request)
+    {
+        $request->validate([
+            'id_guru_dinilai' => 'required|integer|exists:users,id',
+            'rating'          => 'required|integer|min:1|max:5',
+            'isi_ulasan'      => 'required|string|min:5|max:1000',
+        ]);
+
+        if ((int) $request->input('id_guru_dinilai') === (int) Auth::id()) {
+            return redirect()->back()->withErrors(['id_guru_dinilai' => 'Anda tidak dapat memberikan ulasan untuk diri sendiri.']);
+        }
+
+        if (Schema::hasTable('evaluasi_guru')) {
+            DB::table('evaluasi_guru')->insert([
+                'id_pengisi'       => Auth::id(),
+                'id_guru_dinilai'  => $request->input('id_guru_dinilai'),
+                'tanggal'          => now()->toDateString(),
+                'skor'             => $request->input('rating'),
+                'catatan_evaluasi' => $request->input('isi_ulasan'),
+                'created_at'       => now(),
+            ]);
+        } else {
+            DB::table('evaluasi')->insert([
+                'guru_id'        => (int) $request->input('id_guru_dinilai'),
+                'kelas'          => '-',
+                'mata_pelajaran' => 'Ulasan Sesama Guru',
+                'jenis_evaluasi' => 'Ulasan Guru (Skor ' . $request->input('rating') . '/5)',
+                'semester'       => 'Ganjil',
+                'jumlah_siswa'   => 0,
+                'deskripsi'      => $request->input('isi_ulasan'),
+                'status'         => 'menunggu',
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
+        }
+
+        return redirect()->route('guru.ulasan.create')
+            ->with('success', 'Ulasan guru berhasil dikirim dan tersimpan di database!');
     }
 }

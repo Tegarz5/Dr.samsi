@@ -6,7 +6,9 @@
 
 @push('styles')
 <style>
-    /* ANIMASI */
+    /* =========================================
+       ANIMASI (SMOOTH & SLOW)
+    ========================================= */
     @keyframes fadeIn {
         from { opacity: 0; }
         to { opacity: 1; }
@@ -15,7 +17,7 @@
     @keyframes slideUp {
         from {
             opacity: 0;
-            transform: translateY(25px);
+            transform: translateY(24px);
         }
         to {
             opacity: 1;
@@ -26,7 +28,7 @@
     @keyframes slideDown {
         from {
             opacity: 0;
-            transform: translateY(-15px);
+            transform: translateY(-14px);
         }
         to {
             opacity: 1;
@@ -34,157 +36,188 @@
         }
     }
 
-    .ulasan-header {
-        margin-bottom: 25px;
-        animation: slideDown .6s ease both;
-    }
-
-    .ulasan-header h2 {
-        color: #a66a00;
-        font-weight: 800;
-    }
-
-    .ulasan-header p {
-        color: #6b7280;
-        font-size: 14px;
-    }
-
-    /* INFORMASI */
+    /* =========================================
+       BANNER INFORMASI
+    ========================================= */
     .ulasan-info {
-        background: #fff8e8;
-        border: 1px solid #f5dfaa;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #d97706;
         border-radius: 12px;
-        padding: 17px 20px;
-        margin-bottom: 25px;
-        color: #805600;
-        animation: slideUp .6s ease .1s both;
+        padding: 15px 20px;
+        margin-bottom: 26px;
+        color: #92400e;
+        font-size: 13.5px;
+        line-height: 1.5;
+        box-shadow: 0 3px 10px rgba(217, 119, 6, 0.06);
+        animation: slideDown 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .ulasan-info i {
-        margin-right: 8px;
-        color: #d18a00;
+        font-size: 18px;
+        color: #d97706;
+        flex-shrink: 0;
     }
 
-    /* DAFTAR GURU */
+    /* =========================================
+       DAFTAR GURU (GRID & CARD)
+    ========================================= */
     .guru-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
+        gap: 22px;
     }
 
     .guru-card {
-        background: #fff;
-        border-radius: 14px;
-        border: 1px solid #eee;
-        box-shadow: 0 4px 15px rgba(0,0,0,.05);
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #eceff4;
+        padding: 0 !important;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
         overflow: hidden;
-        transition: .3s ease;
-        animation: slideUp .6s ease both;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                    border-color 0.35s ease;
+        animation: slideUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    .guru-card:nth-child(1) { animation-delay: .15s; }
-    .guru-card:nth-child(2) { animation-delay: .25s; }
-    .guru-card:nth-child(3) { animation-delay: .35s; }
-    .guru-card:nth-child(4) { animation-delay: .45s; }
-    .guru-card:nth-child(5) { animation-delay: .55s; }
-    .guru-card:nth-child(6) { animation-delay: .65s; }
+    .guru-card:nth-child(1) { animation-delay: .10s; }
+    .guru-card:nth-child(2) { animation-delay: .18s; }
+    .guru-card:nth-child(3) { animation-delay: .26s; }
+    .guru-card:nth-child(4) { animation-delay: .34s; }
+    .guru-card:nth-child(5) { animation-delay: .42s; }
+    .guru-card:nth-child(6) { animation-delay: .50s; }
 
     .guru-card:hover {
         transform: translateY(-7px);
-        box-shadow: 0 10px 25px rgba(166,106,0,.12);
-        border-color: #f0d49a;
+        box-shadow: 0 14px 28px rgba(166, 106, 0, 0.14);
+        border-color: #f3d28c;
     }
 
     .guru-card-top {
-        height: 85px;
-        background: linear-gradient(135deg, #a66a00, #e5ad3c);
+        height: 92px;
+        width: 100%;
+        background: linear-gradient(135deg, #9a6000 0%, #c9850c 55%, #ebb543 100%);
+        position: relative;
     }
 
     .guru-profile {
         text-align: center;
-        padding: 0 20px 20px;
+        padding: 0 22px 24px;
         margin-top: -48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        position: relative;
+        z-index: 2;
     }
 
     .guru-photo {
-        width: 100px;
-        height: 100px;
+        width: 96px;
+        height: 96px;
         border-radius: 50%;
-        border: 5px solid #fff;
+        border: 5px solid #ffffff;
         object-fit: cover;
-        background: #fff1cf;
-        box-shadow: 0 3px 10px rgba(0,0,0,.10);
+        background: #fef3c7;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+        transition: transform 0.35s ease;
     }
 
     .guru-inisial {
-        width: 100px;
-        height: 100px;
+        width: 96px;
+        height: 96px;
         border-radius: 50%;
-        border: 5px solid #fff;
-        background: #fff1cf;
-        color: #a66a00;
+        border: 5px solid #ffffff;
+        background: linear-gradient(145deg, #fffbeb, #fde68a);
+        color: #9a6000;
         display: inline-flex;
         justify-content: center;
         align-items: center;
         font-size: 32px;
         font-weight: 800;
-        box-shadow: 0 3px 10px rgba(0,0,0,.10);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+        transition: transform 0.35s ease;
+    }
+
+    .guru-card:hover .guru-photo,
+    .guru-card:hover .guru-inisial {
+        transform: scale(1.06);
     }
 
     .guru-profile h4 {
-        color: #263247;
+        color: #1e293b;
         font-size: 17px;
         font-weight: 800;
-        margin: 13px 0 5px;
+        margin: 14px 0 8px;
+        line-height: 1.3;
     }
 
     .guru-mapel {
-        color: #a66a00;
-        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #fef3c7;
+        color: #92400e;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
         font-weight: 700;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
     }
 
     .guru-deskripsi {
-        color: #777;
+        color: #64748b;
         font-size: 13px;
         line-height: 1.6;
-        min-height: 42px;
+        margin: 0 0 18px;
+        flex: 1;
     }
 
     .btn-ulasan {
-        display: block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
         width: 100%;
-        margin-top: 16px;
-        padding: 11px;
+        padding: 11px 16px;
         border: none;
-        border-radius: 8px;
-        background: #a66a00;
-        color: #fff;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #a66a00, #c4810b);
+        color: #ffffff;
+        font-size: 13px;
         font-weight: 700;
         text-decoration: none;
-        transition: .3s ease;
+        transition: all 0.3s ease;
         cursor: pointer;
     }
 
     .btn-ulasan:hover {
-        background: #805000;
-        color: #fff;
+        background: linear-gradient(135deg, #875400, #a66a00);
+        color: #ffffff;
         transform: translateY(-2px);
-        box-shadow: 0 5px 12px rgba(166,106,0,.2);
+        box-shadow: 0 6px 14px rgba(166, 106, 0, 0.25);
     }
 
-    /* MODAL FORM */
+    /* =========================================
+       MODAL FORM ULASAN
+    ========================================= */
     .modal-ulasan {
         display: none;
         position: fixed;
         z-index: 9999;
         inset: 0;
-        background: rgba(0,0,0,.55);
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(3px);
         padding: 20px;
         align-items: center;
         justify-content: center;
-        animation: fadeIn .3s ease;
+        animation: fadeIn 0.25s ease;
     }
 
     .modal-ulasan.active {
@@ -192,73 +225,99 @@
     }
 
     .modal-content-ulasan {
-        background: #fff;
+        background: #ffffff;
         width: 100%;
-        max-width: 550px;
+        max-width: 520px;
         max-height: 90vh;
         overflow-y: auto;
-        border-radius: 15px;
-        padding: 25px;
-        animation: slideUp .35s ease;
+        border-radius: 16px;
+        padding: 26px;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+        animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .modal-header-ulasan {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        padding-bottom: 14px;
         margin-bottom: 20px;
+        border-bottom: 1px solid #f1f5f9;
     }
 
     .modal-header-ulasan h4 {
         color: #a66a00;
+        font-size: 18px;
         font-weight: 800;
         margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
     .btn-close-modal {
         border: none;
-        background: #f3f4f6;
-        width: 35px;
-        height: 35px;
+        background: #f1f5f9;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         cursor: pointer;
-        font-size: 18px;
-        color: #555;
+        font-size: 20px;
+        line-height: 1;
+        color: #64748b;
+        transition: 0.2s ease;
+    }
+
+    .btn-close-modal:hover {
+        background: #e2e8f0;
+        color: #1e293b;
     }
 
     .form-ulasan label {
-        font-size: 14px;
+        display: block;
+        font-size: 13px;
         font-weight: 700;
-        color: #374151;
-        margin-bottom: 8px;
+        color: #334155;
+        margin-bottom: 7px;
     }
 
     .form-ulasan .form-group {
-        margin-bottom: 18px;
+        margin-bottom: 16px;
     }
 
     .form-ulasan .form-control {
-        border-radius: 8px;
-        min-height: 43px;
-        border: 1px solid #ddd;
+        width: 100%;
+        padding: 10px 13px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        font-size: 13.5px;
+        color: #1e293b;
+        background: #ffffff;
         box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-ulasan .form-control[readonly] {
+        background: #f8fafc;
+        color: #475569;
     }
 
     .form-ulasan textarea.form-control {
-        min-height: 120px;
+        min-height: 115px;
         resize: vertical;
     }
 
     .form-ulasan .form-control:focus {
-        border-color: #d49a2c;
-        box-shadow: 0 0 0 3px rgba(166,106,0,.1);
+        outline: none;
+        border-color: #d97706;
+        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
     }
 
     .rating-stars {
         display: flex;
         flex-direction: row-reverse;
         justify-content: flex-end;
-        gap: 8px;
+        gap: 6px;
     }
 
     .rating-stars input {
@@ -266,49 +325,60 @@
     }
 
     .rating-stars label {
-        font-size: 30px;
-        color: #ddd;
+        font-size: 32px;
+        color: #e2e8f0;
         cursor: pointer;
-        transition: .2s;
+        margin: 0;
+        transition: color 0.2s ease, transform 0.2s ease;
     }
 
     .rating-stars label:hover,
     .rating-stars label:hover ~ label,
     .rating-stars input:checked ~ label {
-        color: #f1b82d;
+        color: #f59e0b;
+    }
+
+    .rating-stars label:hover {
+        transform: scale(1.12);
     }
 
     .rating-text {
         color: #a66a00;
-        font-size: 13px;
-        margin-top: 5px;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-top: 6px;
     }
 
     .btn-kirim {
         width: 100%;
         border: none;
         padding: 12px;
-        border-radius: 8px;
-        background: #a66a00;
-        color: #fff;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #a66a00, #c4810b);
+        color: #ffffff;
+        font-size: 14px;
         font-weight: 700;
-        transition: .3s;
+        transition: 0.3s ease;
         cursor: pointer;
     }
 
     .btn-kirim:hover {
-        background: #805000;
+        background: linear-gradient(135deg, #875400, #a66a00);
         transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(166, 106, 0, 0.25);
     }
 
-    /* NOTIFIKASI */
+    /* =========================================
+       NOTIFIKASI
+    ========================================= */
     .notifikasi-ulasan {
         display: none;
-        padding: 13px 16px;
-        border-radius: 8px;
+        padding: 14px 18px;
+        border-radius: 10px;
         margin-bottom: 20px;
-        font-size: 14px;
-        animation: slideDown .4s ease;
+        font-size: 13.5px;
+        font-weight: 600;
+        animation: slideDown 0.4s ease;
     }
 
     .notifikasi-ulasan.success {
@@ -318,27 +388,9 @@
         border: 1px solid #bbf7d0;
     }
 
-    .btn-kembali {
-        display: inline-block;
-        margin-top: 25px;
-        padding: 11px 18px;
-        background: #a66a00;
-        color: #fff;
-        border-radius: 7px;
-        text-decoration: none;
-        font-weight: 600;
-        transition: .3s ease;
-        animation: slideUp .6s ease .8s both;
-    }
-
-    .btn-kembali:hover {
-        background: #805000;
-        color: #fff;
-        text-decoration: none;
-        transform: translateX(-5px);
-        box-shadow: 0 5px 15px rgba(166,106,0,.25);
-    }
-
+    /* =========================================
+       RESPONSIVE
+    ========================================= */
     @media(max-width: 992px) {
         .guru-grid {
             grid-template-columns: repeat(2, 1fr);
@@ -356,11 +408,9 @@
     }
 
     @media(prefers-reduced-motion: reduce) {
-        .ulasan-header,
         .ulasan-info,
         .guru-card,
-        .modal-content-ulasan,
-        .btn-kembali {
+        .modal-content-ulasan {
             animation: none !important;
             transition: none !important;
         }
@@ -374,18 +424,7 @@
     $dataGuru = $dataGuru ?? [];
 @endphp
 
-{{-- HEADER --}}
-<div class="ulasan-header">
-    <h2>
-        <i class="fa fa-comments"></i>
-        Ulasan Guru
-    </h2>
-
-    <p>
-        Berikan penilaian dan masukan terhadap guru yang mengajar kamu.
-    </p>
-</div>
-
+{{-- NOTIFIKASI --}}
 @if (session('success'))
     <div id="notifikasiUlasan" class="notifikasi-ulasan success" style="display:block;">
         <i class="fa fa-check-circle"></i> {{ session('success') }}
@@ -401,8 +440,10 @@
 {{-- INFORMASI --}}
 <div class="ulasan-info">
     <i class="fa fa-info-circle"></i>
-    Pilih guru yang ingin kamu beri ulasan. Sampaikan pendapat dengan
-    sopan dan gunakan bahasa yang baik.
+    <span>
+        Pilih guru yang ingin kamu beri ulasan. Sampaikan pendapat dengan
+        sopan dan gunakan bahasa yang baik.
+    </span>
 </div>
 
 {{-- DAFTAR PROFIL GURU --}}
@@ -557,10 +598,6 @@
 <script>
     // MEMBUKA FORM ULASAN
     function bukaFormUlasan(id, nama, mapel) {
-        document.getElementById('guruId').value = id;
-        document.getElementById('namaGuru').value = nama;
-        document.getElementById('mapelGuru').value = mapel;
-
         document.getElementById('formUlasan').reset();
 
         document.getElementById('guruId').value = id;

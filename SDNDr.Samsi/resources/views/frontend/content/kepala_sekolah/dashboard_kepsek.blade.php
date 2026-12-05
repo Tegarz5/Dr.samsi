@@ -1,468 +1,652 @@
+@php
+    $user = auth()->user();
+    $namaKepsek = $user->nama ?? $user->name ?? 'Kepala Sekolah';
+    $jabatanKepsek = $user->kelas_jabatan ?? 'Kepala Sekolah';
+    $inisial = strtoupper(substr($namaKepsek, 0, 1));
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Kepala Sekolah | SDN Dr. Samsi</title>
-    <!-- Bootstrap 5 & FontAwesome -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
+    <title>Dashboard Kepala Sekolah - SDN Dr. Samsi</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    @include('layouts.Frontend.style')
+
     <style>
-        :root {
-            --sidebar-color: #b30000;
-            --sidebar-active: #800000;
-            --accent-yellow: #ffc107;
-            --bg-light: #f8f9fc;
-        }
+        * { box-sizing: border-box; }
 
         body {
-            background-color: var(--bg-light);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #263247;
         }
 
-        /* SIDEBAR */
+        /* SIDEBAR (Sama dengan Murid) */
         .sidebar {
-            width: 260px;
-            min-height: 100vh;
-            background: linear-gradient(180deg, #b30000 0%, #8b0000 100%);
-            color: #ffffff;
             position: fixed;
             top: 0;
             left: 0;
-            z-index: 100;
-            padding: 20px 15px;
+            width: 260px;
+            height: 100vh;
+            background: linear-gradient(to bottom, #e00000 0%, #c90000 35%, #a80000 70%, #850000 100%);
+            color: #fff;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow-y: auto;
+            box-shadow: 4px 0 25px rgba(0,0,0,.15);
+            transform: translateX(-100%);
+            transition: transform .35s ease;
         }
+        body.sidebar-open .sidebar { transform: translateX(0); }
+        body.no-sidebar-transition .sidebar { transition: none !important; }
 
-        .sidebar-brand {
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 10px; }
+
+        .sidebar .brand {
             display: flex;
             align-items: center;
             gap: 12px;
-            padding-bottom: 25px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-            margin-bottom: 25px;
+            padding: 5px 8px 25px;
+            border-bottom: 1px solid rgba(255,255,255,.2);
+            flex-shrink: 0;
         }
-
-        .brand-logo {
-            width: 42px;
-            height: 42px;
-            background: #fff;
-            border-radius: 10px;
+        .sidebar .brand-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 13px;
+            background: #ffcc00;
+            color: #000000;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--sidebar-color);
-            font-size: 1.3rem;
+            font-size: 22px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        }
+        .sidebar .brand h3 {
+            font-size: 15px;
+            font-weight: 800;
+            color: #fff;
+            margin: 0;
+            letter-spacing: .3px;
+        }
+        .sidebar .brand small {
+            display: block;
+            color: rgba(255,255,255,.8);
+            font-size: 10px;
+            margin-top: 5px;
+            letter-spacing: .5px;
+        }
+
+        .sidebar .profile {
+            text-align: center;
+            padding: 35px 10px 30px;
+            border-bottom: 1px solid rgba(255,255,255,.2);
+            flex-shrink: 0;
+        }
+        .sidebar .profile-image {
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            color: #b80000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 35px;
+            font-weight: bold;
+            border: 4px solid #ffffff;
+            box-shadow: 0 5px 20px rgba(0,0,0,.2);
+        }
+        .sidebar .profile h3 {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+        .sidebar .profile p {
+            color: rgba(255,255,255,.8);
+            font-size: 12px;
+            margin: 0;
+        }
+        .sidebar .profile-badge {
+            display: inline-block;
+            margin-top: 13px;
+            padding: 7px 17px;
+            background: rgba(255,255,255,.18);
+            color: #ffffff;
+            border: 1px solid rgba(245,245,245,.4);
+            border-radius: 20px;
+            font-size: 11px;
             font-weight: bold;
         }
 
-        .sidebar-menu-title {
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 12px;
-            margin-top: 20px;
-            padding-left: 10px;
+        .sidebar .sidebar-menu { margin-top: 30px; flex: 1; }
+        .sidebar .menu-label {
+            color: rgba(255,255,255,.7);
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            margin: 0 10px 16px;
         }
-
-        .nav-link-custom {
+        .sidebar .menu-item {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 11px 16px;
-            color: rgba(255, 255, 255, 0.85);
+            gap: 13px;
+            padding: 14px 15px;
+            color: rgba(255,255,255,.95);
             text-decoration: none;
             border-radius: 10px;
-            margin-bottom: 6px;
+            margin-bottom: 9px;
+            font-size: 13px;
             font-weight: 500;
-            font-size: 0.92rem;
-            transition: all 0.2s ease;
+            transition: all .25s ease;
         }
-
-        .nav-link-custom:hover {
-            background-color: rgba(255, 255, 255, 0.1);
+        .sidebar .menu-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 17px;
             color: #ffffff;
+            transition: .25s;
         }
-
-        .nav-link-custom.active {
-            background-color: rgba(0, 0, 0, 0.2);
-            color: #ffeb3b;
-            font-weight: 600;
+        .sidebar .menu-item:hover {
+            background: rgba(255,255,255,.15);
+            color: #ffdf4d;
+            transform: translateX(4px);
         }
+        .sidebar .menu-item.active {
+            background: #fff;
+            color: #b80000;
+            font-weight: 700;
+            box-shadow: 0 5px 15px rgba(0,0,0,.12);
+        }
+        .sidebar .menu-item.active i { color: #c00016; }
 
-        /* MAIN CONTENT AREA */
-        .main-wrapper {
+        .sidebar .sidebar-logout {
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,.2);
+            flex-shrink: 0;
+        }
+        .sidebar .logout-button {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid rgba(255,255,255,.65);
+            border-radius: 10px;
+            background: rgba(255,255,255,.07);
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all .25s ease;
+        }
+        .sidebar .logout-button i { margin-right: 5px; color: #ffffff; }
+        .sidebar .logout-button:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #850000;
+            box-shadow: 0 5px 15px rgba(0,0,0,.2);
+        }
+        .sidebar .logout-button:hover i { color: #850000; }
+
+        /* MAIN CONTENT (Sama dengan Murid) */
+        .main-content {
+            margin-left: 0;
+            width: 100%;
+            min-height: 100vh;
+            padding: 30px 35px;
+            transition: margin-left .35s ease, width .35s ease;
+        }
+        body.sidebar-open .main-content {
             margin-left: 260px;
-            padding: 25px 35px;
+            width: calc(100% - 260px);
         }
+        body.no-sidebar-transition .main-content { transition: none !important; }
 
-        /* TOPBAR */
         .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 900;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding: 15px 0 22px;
+            margin-top: -30px;
             margin-bottom: 25px;
+            background: #f4f6fa;
+            border-bottom: 1px solid #e5e7eb;
+            gap: 15px;
         }
-
-        /* ALERT BANNER */
-        .alert-banner {
-            background-color: #fff9e6;
-            border: 1px solid #ffe082;
-            border-radius: 12px;
-            padding: 14px 20px;
-            color: #795548;
-            font-size: 0.92rem;
-            margin-bottom: 25px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        /* STAT CARDS */
-        .stat-card {
-            background: #ffffff;
-            border-radius: 16px;
-            border: 1px solid #f0f0f0;
-            padding: 20px;
-            position: relative;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-            border-bottom: 4px solid #b30000;
-        }
-
-        .stat-title {
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: #8c8c8c;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-        }
-
-        .stat-value {
-            font-size: 2rem;
-            font-weight: 800;
-            color: #b30000;
-            line-height: 1.1;
-        }
-
-        .stat-desc {
-            font-size: 0.8rem;
-            color: #8c8c8c;
-            margin-top: 6px;
-        }
-
-        .stat-icon {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            background: #fff5f5;
-            color: #b30000;
+        .profile-area { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .profile-toggle {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            border: 2px solid #e00000;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e00000, #850000);
+            color: white;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.2rem;
+            cursor: pointer;
+            overflow: hidden;
+            font-size: 22px;
+            padding: 0;
+            transition: .25s ease;
         }
+        .profile-toggle:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(224, 0, 0, .25);
+        }
+        .profile-info { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+        .profile-name { font-size: 16px; font-weight: 700; color: #263247; }
+        .profile-role { font-size: 12px; color: #777; }
+        .header-date { display: flex; align-items: center; gap: 5px; font-size: 14px; color: #263247; white-space: nowrap; }
 
-        /* TABLE CARDS */
-        .content-card {
-            background: #ffffff;
-            border-radius: 16px;
-            border: 1px solid #f0f0f0;
+        .page-heading { margin-bottom: 28px; }
+        .page-heading h1 { font-size: 27px; font-weight: 700; color: #263247; margin: 0 0 7px; }
+        .page-heading p { font-size: 14px; color: #777; margin: 0; }
+
+        /* DASHBOARD CONTENT & WELCOME CARD (Sama dengan Murid) */
+        .dashboard-content {
+            background: #edf0f4;
             padding: 24px;
-            margin-bottom: 25px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            border-radius: 18px;
+        }
+        .welcome-card {
+            background: linear-gradient(120deg, #b80000, #e32626);
+            padding: 30px 35px;
+            border-radius: 17px;
+            color: white;
+            margin-bottom: 28px;
+            box-shadow: 0 10px 25px rgba(184, 0, 0, .12);
+        }
+        .welcome-card h1 { font-size: 24px; color: white; margin-bottom: 10px; font-weight: 700; }
+        .welcome-card p { color: rgba(255, 255, 255, .9); font-size: 14px; line-height: 1.6; margin-bottom: 0; }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .stat-box {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #e1e5eb;
+            box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+        }
+        .stat-box small { color: #788397; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+        .stat-box .stat-num { font-size: 28px; font-weight: 800; color: #b80000; margin-top: 6px; }
+
+        .panel-card {
+            background: #ffffff;
+            padding: 22px;
+            border-radius: 15px;
+            border: 1px solid #e1e5eb;
+            box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+            margin-bottom: 24px;
+        }
+        .panel-card h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: #263247;
+            margin: 0 0 16px;
         }
 
-        .content-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #f5f5f5;
+        .supervisi-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
         }
 
-        .content-header h5 {
+        .kepsek-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .kepsek-table th {
+            background: #f8fafc;
+            color: #263247;
             font-weight: 700;
-            color: #2b2b2b;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .table thead th {
-            background-color: #fff5f5;
-            color: #8b0000;
-            font-size: 0.82rem;
-            text-transform: uppercase;
-            font-weight: 700;
-            border-bottom: 2px solid #ffd6d6;
+            text-align: left;
             padding: 12px 14px;
+            border-bottom: 2px solid #e1e5eb;
         }
-
-        .table tbody td {
-            font-size: 0.9rem;
+        .kepsek-table td {
             padding: 12px 14px;
+            border-bottom: 1px solid #eef1f5;
             vertical-align: middle;
         }
+        .badge-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
 
-        .btn-custom-red {
-            background-color: #b30000;
-            color: white;
-            font-weight: 600;
-            font-size: 0.82rem;
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+        .form-control-custom {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
-            padding: 6px 14px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .btn-red {
+            background: #b80000;
+            color: #fff;
             border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-red:hover { background: #850000; }
+        .btn-del {
+            background: #fff;
+            color: #b80000;
+            border: 1px solid #f0c2c2;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-del:hover { background: #fff5f5; }
+
+        .alert-box {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .alert-err { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+        .main-footer {
+            margin-top: 40px;
+            padding: 18px 0;
+            border-top: 1px solid #e5e7eb;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
         }
 
-        .btn-custom-red:hover {
-            background-color: #8b0000;
-            color: white;
+        @media (max-width: 900px) {
+            body.sidebar-open .main-content { margin-left: 0; width: 100%; }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .supervisi-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .main-content { padding: 20px 16px; }
+            .stat-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
-    <!-- SIDEBAR KIRI -->
-    <div class="sidebar">
-        <div class="sidebar-brand">
-            <div class="brand-logo">
-                <i class="fa-solid fa-school"></i>
-            </div>
+    <aside class="sidebar" id="kepsekSidebar">
+        <div class="brand">
+            <div class="brand-icon"><i class="fa fa-graduation-cap"></i></div>
             <div>
-                <div class="fw-bold" style="font-size: 0.95rem;">SDN DR. SAMSI</div>
-                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.7);">Panel Kepala Sekolah</div>
+                <h3>SDN DR. SAMSI</h3>
+                <small>PORTAL AKADEMIK</small>
             </div>
         </div>
 
-        <div class="sidebar-menu-title">MENU UTAMA</div>
-        <a href="#section-dashboard" class="nav-link-custom active">
-            <span><i class="fa-solid fa-chart-pie me-2"></i> Dashboard</span>
-        </a>
+        <div class="profile">
+            <div class="profile-image">{{ $inisial }}</div>
+            <h3>{{ $namaKepsek }}</h3>
+            <p>{{ $jabatanKepsek }}</p>
+            <span class="profile-badge"><i class="fa fa-user"></i> KEPALA SEKOLAH</span>
+        </div>
 
-        <div class="sidebar-menu-title">MONITORING AKADEMIK</div>
-        <a href="#section-evaluasi" class="nav-link-custom">
-            <span><i class="fa-solid fa-file-signature me-2"></i> Form Evaluasi</span>
-            <span class="badge bg-warning text-dark">{{ count($data_evaluasi ?? []) }}</span>
-        </a>
-        <a href="#section-nilai" class="nav-link-custom">
-            <span><i class="fa-solid fa-graduation-cap me-2"></i> Rekap Nilai</span>
-            <span class="badge bg-danger">{{ count($data_nilai ?? []) }}</span>
-        </a>
-        <a href="#section-absen" class="nav-link-custom">
-            <span><i class="fa-solid fa-calendar-check me-2"></i> Rekap Absensi</span>
-        </a>
-
-        <div class="mt-5 pt-4 border-top border-secondary">
-            <a href="{{ url('/logout') }}" class="nav-link-custom text-white-50">
-                <span><i class="fa-solid fa-right-from-bracket me-2"></i> Keluar</span>
+        <div class="sidebar-menu">
+            <div class="menu-label">MENU UTAMA</div>
+            <a href="#section-monitoring" class="menu-item active">
+                <i class="fa fa-home"></i>
+                <span>Dashboard Monitoring</span>
+            </a>
+            <a href="#section-kelas" class="menu-item">
+                <i class="fa fa-bar-chart"></i>
+                <span>Rekap per Kelas</span>
+            </a>
+            <a href="#section-supervisi" class="menu-item">
+                <i class="fa fa-clipboard"></i>
+                <span>Supervisi Guru</span>
             </a>
         </div>
-    </div>
 
-    <!-- MAIN KANAN -->
-    <div class="main-wrapper">
-        <!-- TOPBAR -->
-        <div class="topbar">
-            <div>
-                <h4 class="fw-bold mb-1">Dashboard Kepala Sekolah</h4>
-                <div class="text-muted small">Selamat datang kembali, {{ auth()->user()->nama ?? 'Kepala Sekolah' }} — Sistem Informasi SDN Dr. Samsi</div>
+        <div class="sidebar-logout">
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit" class="logout-button">
+                    <i class="fa fa-sign-out"></i>
+                    <span class="logout-text">Keluar dari Akun</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div class="profile-area">
+                <button type="button" class="profile-toggle" id="profileToggle" aria-label="Buka menu" aria-expanded="false">
+                    <i class="fa fa-user"></i>
+                </button>
+                <div class="profile-info">
+                    <span class="profile-name">{{ $namaKepsek }}</span>
+                    <span class="profile-role">{{ $jabatanKepsek }}</span>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-muted small"><i class="fa-regular fa-calendar me-1"></i> {{ date('l, d F Y') }}</span>
-                <div class="d-flex align-items-center gap-2 bg-white px-3 py-2 rounded-pill shadow-sm border">
-                    <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px;">{{ strtoupper(substr(auth()->user()->nama ?? 'K', 0, 1)) }}</div>
-                    <div class="small">
-                        <span class="fw-bold d-block leading-none">{{ auth()->user()->nama ?? 'Kepala Sekolah' }}</span>
-                        <small class="text-muted">{{ auth()->user()->kelas_jabatan ?? 'Kepala Sekolah' }}</small>
+
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:flex-end;">
+                <div class="header-date">
+                    <i class="fa fa-calendar"></i>
+                    {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}
+                </div>
+                <form action="{{ route('logout') }}" method="POST" style="margin:0;">
+                    @csrf
+                    <button type="submit" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; background:#b40000; color:#ffffff; border:none; font-size:13px; font-weight:600; cursor:pointer;">
+                        <i class="fa fa-sign-out"></i> Keluar
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="page-heading">
+            <h1>Dashboard Kepala Sekolah</h1>
+            <p>Selamat datang di sistem informasi akademik SDN Dr. Samsi.</p>
+        </div>
+
+        @if (session('success'))
+            <div class="alert-box alert-ok">{{ session('success') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="alert-box alert-err">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
+
+        <div class="dashboard-content" id="section-monitoring">
+            <div class="welcome-card">
+                <h1>Monitoring & Supervisi Sekolah</h1>
+                <p>Pantau ringkasan kehadiran siswa, rata-rata nilai akademik per kelas, serta kelola catatan supervisi guru SDN Dr. Samsi dalam satu tempat.</p>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <small>Total Siswa Aktif</small>
+                    <div class="stat-num">{{ $totalSiswa }}</div>
+                </div>
+                <div class="stat-box">
+                    <small>Total Guru</small>
+                    <div class="stat-num">{{ $totalGuru }}</div>
+                </div>
+                <div class="stat-box">
+                    <small>Tingkat Kehadiran</small>
+                    <div class="stat-num" style="color:#166534;">{{ $persenHadir }}%</div>
+                </div>
+                <div class="stat-box">
+                    <small>Rata-Rata Nilai Sekolah</small>
+                    <div class="stat-num">{{ $rataNilaiSekolah }}</div>
+                </div>
+            </div>
+
+            <div class="panel-card" id="section-kelas">
+                <h2><i class="fa fa-bar-chart" style="color:#b80000; margin-right:6px;"></i> Rekap Akademik & Kehadiran per Kelas</h2>
+                <div style="overflow-x:auto;">
+                    <table class="kepsek-table">
+                        <thead>
+                            <tr>
+                                <th>Kelas</th>
+                                <th>Wali Kelas</th>
+                                <th>Jumlah Siswa</th>
+                                <th>Kehadiran</th>
+                                <th>Rata-Rata Nilai</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($rekapPerKelas as $r)
+                                <tr>
+                                    <td style="font-weight:700;">{{ $r['kelas'] }}</td>
+                                    <td>{{ $r['wali_kelas'] }}</td>
+                                    <td>{{ $r['jumlah_siswa'] }}</td>
+                                    <td><span class="badge-pill badge-green">{{ $r['persen_hadir'] }}%</span></td>
+                                    <td style="font-weight:700;">{{ $r['rata_nilai'] }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" style="text-align:center; color:#888; padding:24px;">Belum ada data kelas/siswa.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="supervisi-grid" id="section-supervisi">
+                <div class="panel-card" style="margin-bottom:0;">
+                    <h2><i class="fa fa-pencil-square-o" style="color:#b80000; margin-right:6px;"></i> Input Supervisi Guru</h2>
+                    <form action="{{ route('kepsek.supervisi.store') }}" method="POST">
+                        @csrf
+                        <div class="form-group">
+                            <label>Guru</label>
+                            <select name="guru_id" class="form-control-custom" required>
+                                <option value="">-- Pilih Guru --</option>
+                                @foreach ($daftarGuru as $g)
+                                    <option value="{{ $g->id_user }}">{{ $g->nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal</label>
+                            <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" class="form-control-custom" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Aspek Penilaian</label>
+                            <input type="text" name="aspek" placeholder="mis. Administrasi & Metode Mengajar" class="form-control-custom" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Skor (1-100)</label>
+                            <input type="number" name="skor" min="1" max="100" value="85" class="form-control-custom" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Catatan</label>
+                            <textarea name="catatan" rows="3" class="form-control-custom"></textarea>
+                        </div>
+                        <button type="submit" class="btn-red">Simpan Supervisi</button>
+                    </form>
+                </div>
+
+                <div class="panel-card" style="margin-bottom:0;">
+                    <h2><i class="fa fa-list-alt" style="color:#b80000; margin-right:6px;"></i> Riwayat Supervisi Guru</h2>
+                    <div style="overflow-x:auto;">
+                        <table class="kepsek-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Guru</th>
+                                    <th>Aspek</th>
+                                    <th>Skor</th>
+                                    <th>Catatan</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($daftarSupervisi as $sup)
+                                    <tr>
+                                        <td>{{ date('d M Y', strtotime($sup->tanggal)) }}</td>
+                                        <td style="font-weight:700;">{{ $sup->nama_guru ?? '-' }}</td>
+                                        <td>{{ $sup->aspek }}</td>
+                                        <td><span class="badge-pill badge-red">{{ $sup->skor }}</span></td>
+                                        <td>{{ $sup->catatan ?? '-' }}</td>
+                                        <td>
+                                            <form action="{{ route('kepsek.supervisi.destroy', $sup->id) }}" method="POST" onsubmit="return confirm('Hapus catatan supervisi?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn-del">Hapus</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="6" style="text-align:center; color:#888; padding:24px;">Belum ada catatan supervisi.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ALERT BANNER KUNING -->
-        <div class="alert-banner">
-            <i class="fa-solid fa-bell text-warning fs-5"></i>
-            <div>
-                Terdapat <strong>{{ count($data_evaluasi ?? []) }} hasil evaluasi guru baru</strong> dan data rekapitulasi nilai semester ini yang siap untuk ditinjau.
-            </div>
-        </div>
+        <footer class="main-footer">
+            &copy; {{ date('Y') }} SDN Dr. Samsi. Seluruh hak cipta dilindungi.
+        </footer>
+    </main>
 
-        <!-- 4 KARTU STATISTIK RINGKASAN -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-title">Total Evaluasi Masuk</div>
-                    <div class="stat-value">{{ count($data_evaluasi ?? []) }}</div>
-                    <div class="stat-desc">Form evaluasi guru</div>
-                    <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-title">Rekap Nilai Siswa</div>
-                    <div class="stat-value">{{ count($data_nilai ?? []) }}</div>
-                    <div class="stat-desc">Nilai mata pelajaran</div>
-                    <div class="stat-icon"><i class="fa-solid fa-book"></i></div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-title">Total Rekap Absensi</div>
-                    <div class="stat-value">{{ count($data_absen ?? []) }}</div>
-                    <div class="stat-desc">Riwayat kehadiran</div>
-                    <div class="stat-icon"><i class="fa-solid fa-user-clock"></i></div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="stat-card">
-                    <div class="stat-title">Semester Aktif</div>
-                    <div class="stat-value" style="font-size: 1.4rem; padding-top: 6px;">Ganjil</div>
-                    <div class="stat-desc">Tahun Ajaran 2026/2027</div>
-                    <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
-                </div>
-            </div>
-        </div>
+    <script>
+        (function () {
+            const sidebarStatus = localStorage.getItem('kepsekSidebarOpen');
+            if (sidebarStatus === 'true') {
+                document.body.classList.add('sidebar-open');
+            }
+            document.body.classList.add('no-sidebar-transition');
+        })();
 
-        <!-- 1. TABEL EVALUASI GURU -->
-        <div class="content-card" id="section-evaluasi">
-            <div class="content-header">
-                <h5><i class="fa-solid fa-file-signature text-danger"></i> Hasil Form Evaluasi Guru</h5>
-                <span class="badge bg-light text-dark border">Terbaru</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>No</th>
-                            <th>Guru yang Dinilai</th>
-                            <th>Jabatan</th>
-                            <th>Skor</th>
-                            <th>Catatan Evaluasi</th>
-                            <th>Penilai (Pengisi)</th>
-                            <th>Tanggal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse (($data_evaluasi ?? []) as $i => $row)
-                        <tr>
-                            <td>{{ $i + 1 }}</td>
-                            <td class="fw-bold">{{ $row->nama_guru }}</td>
-                            <td><span class="badge bg-light text-dark border">{{ $row->jabatan_guru ?? 'Guru' }}</span></td>
-                            <td>
-                                <span class="badge bg-warning text-dark px-2 py-1">
-                                    <i class="fa-solid fa-star me-1 text-white"></i>{{ $row->skor }} / 5
-                                </span>
-                            </td>
-                            <td>{{ $row->catatan_evaluasi }}</td>
-                            <td>{{ $row->nama_pengisi }}</td>
-                            <td>{{ date('d M Y', strtotime($row->tanggal)) }}</td>
-                        </tr>
-                        @empty
-                        <tr><td colspan="7" class="text-center text-muted py-4">Belum ada evaluasi guru masuk.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- 2. TABEL REKAP NILAI SISWA -->
-        <div class="content-card" id="section-nilai">
-            <div class="content-header">
-                <h5><i class="fa-solid fa-graduation-cap text-danger"></i> Rekap Nilai Siswa</h5>
-                <span class="badge bg-light text-dark border">Data Akademik</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>No</th>
-                            <th>Nama Siswa</th>
-                            <th>Kelas</th>
-                            <th>Mata Pelajaran</th>
-                            <th>Semester</th>
-                            <th>Nilai</th>
-                            <th>Guru Pengajar</th>
-                            <th>Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse (($data_nilai ?? []) as $i => $n)
-                        <tr>
-                            <td>{{ $i + 1 }}</td>
-                            <td class="fw-bold">{{ $n->nama_siswa }}</td>
-                            <td><span class="badge bg-light text-dark border">{{ $n->kelas ?? 'Siswa' }}</span></td>
-                            <td>{{ $n->mata_pelajaran }}</td>
-                            <td>{{ $n->semester }} ({{ $n->tahun_ajaran }})</td>
-                            <td>
-                                <span class="badge bg-danger fs-6">{{ $n->nilai }}</span>
-                            </td>
-                            <td>{{ $n->nama_guru }}</td>
-                            <td>{{ $n->catatan ?? '-' }}</td>
-                        </tr>
-                        @empty
-                        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada nilai yang tercatat.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- 3. TABEL REKAP ABSENSI -->
-        <div class="content-card" id="section-absen">
-            <div class="content-header">
-                <h5><i class="fa-solid fa-calendar-check text-danger"></i> Rekap Absensi Siswa & Guru</h5>
-                <span class="badge bg-light text-dark border">Presensi</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>No</th>
-                            <th>Tanggal</th>
-                            <th>Nama</th>
-                            <th>Peran</th>
-                            <th>Status Kehadiran</th>
-                            <th>Keterangan</th>
-                            <th>Guru Penginput</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse (($data_absen ?? []) as $i => $ab)
-                        @php
-                            $st_badge = 'bg-success';
-                            if ($ab->status === 'Sakit') $st_badge = 'bg-warning text-dark';
-                            if ($ab->status === 'Izin')  $st_badge = 'bg-info text-dark';
-                            if ($ab->status === 'Alpa')  $st_badge = 'bg-danger';
-                        @endphp
-                        <tr>
-                            <td>{{ $i + 1 }}</td>
-                            <td>{{ date('d M Y', strtotime($ab->tanggal)) }}</td>
-                            <td class="fw-bold">{{ $ab->nama_orang ?? $ab->nama_target ?? '-' }}</td>
-                            <td><span class="badge bg-light text-dark border">{{ ucfirst($ab->peran ?? $ab->role_target ?? 'Siswa') }}</span></td>
-                            <td><span class="badge {{ $st_badge }}">{{ $ab->status }}</span></td>
-                            <td>{{ $ab->keterangan ?? '-' }}</td>
-                            <td>{{ $ab->nama_guru_penginput ?? $ab->nama_penginput ?? '-' }}</td>
-                        </tr>
-                        @empty
-                        <tr><td colspan="7" class="text-center text-muted py-4">Belum ada riwayat absensi.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Bootstrap 5 JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const profileToggle = document.getElementById('profileToggle');
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    document.body.classList.remove('no-sidebar-transition');
+                });
+            });
+            if (!profileToggle) return;
+            profileToggle.setAttribute('aria-expanded', document.body.classList.contains('sidebar-open'));
+            profileToggle.addEventListener('click', function () {
+                document.body.classList.toggle('sidebar-open');
+                const sidebarOpen = document.body.classList.contains('sidebar-open');
+                localStorage.setItem('kepsekSidebarOpen', sidebarOpen);
+                profileToggle.setAttribute('aria-expanded', sidebarOpen);
+            });
+        });
+    </script>
 </body>
 </html>

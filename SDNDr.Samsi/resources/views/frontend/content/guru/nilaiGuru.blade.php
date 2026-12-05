@@ -1,296 +1,373 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pengelolaan Nilai - Dashboard Guru</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+@extends('layouts.Frontend.guru')
 
-    <style>
-        body { background-color: #F8F9FA; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .dashboard-container { display: flex; min-height: 100vh; }
+@section('title', 'Pengelolaan Nilai')
 
-        /* --- SIDEBAR KIRI --- */
-        .sidebar { width: 250px; background: #b30000; color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-        .sidebar-header { padding: 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .sidebar-header .logo-icon { width: 32px; height: 32px; background: #FFD700; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
-        .sidebar-header h4 { margin: 0; font-size: 14px; font-weight: bold; line-height: 1.3; }
-        .sidebar-header h4 span { font-size: 10px; font-weight: normal; color: rgba(255,255,255,0.8); }
+@section('page-heading', 'Pengelolaan Nilai')
 
-        .menu-label { padding: 20px 20px 5px; font-size: 10px; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 1px; font-weight: bold; }
-        .sidebar-menu { list-style: none; padding: 0 10px; margin: 0; }
-        .sidebar-menu li a { display: flex; align-items: center; gap: 12px; padding: 12px 15px; color: rgba(255,255,255,0.8); text-decoration: none; border-radius: 8px; font-size: 13px; margin-bottom: 4px; transition: 0.2s; }
-        .sidebar-menu li a:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        .sidebar-menu li a.active { background: #FFD700; color: #b30000; font-weight: bold; }
-        .sidebar-menu li a i { font-size: 16px; width: 20px; text-align: center; }
+@push('styles')
+<style>
+    .alert-success {
+        background: #E8F5E9;
+        border-left: 4px solid #2E7D32;
+        padding: 14px 20px;
+        border-radius: 10px;
+        color: #2E7D32;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
 
-        .sidebar-footer { margin-top: auto; padding: 20px; }
-        .sidebar-footer button { background: none; border: none; color: rgba(255,255,255,0.8); display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; width: 100%; padding: 10px; transition: 0.2s; }
-        .sidebar-footer button:hover { color: #fff; }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
 
-        /* --- KONTEN UTAMA KANAN --- */
-        .main-content { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
-        .topbar { background: #fff; padding: 0 30px; height: 70px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 10; }
-        .topbar h2 { margin: 0; font-size: 18px; font-weight: bold; color: #333; }
-        .topbar-right { display: flex; align-items: center; gap: 25px; font-size: 13px; color: #666; }
-        .topbar-right .date { display: flex; align-items: center; gap: 6px; color: #d32f2f; font-weight: 500; }
-        .user-profile { display: flex; align-items: center; gap: 10px; }
-        .user-avatar { width: 32px; height: 32px; background: #d32f2f; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; }
-        .user-info { line-height: 1.2; text-align: right; }
-        .user-info strong { display: block; color: #d32f2f; font-size: 13px; }
-        .user-info span { font-size: 11px; color: #999; }
-        .btn-keluar-top { background: none; border: none; color: #666; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; padding-left: 20px; border-left: 1px solid #eee; }
+    .stat-card {
+        background: #fff;
+        border-radius: 15px;
+        padding: 20px;
+        border: 1px solid #e1e5eb;
+        box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+        border-left: 4px solid #b30000;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
 
-        /* --- AREA DALAM --- */
-        .content-area { padding: 30px; }
-        .welcome-text { color: #888; font-size: 13px; margin-top: -5px; margin-bottom: 20px; }
+    .stat-card.green { border-left-color: #2E7D32; }
+    .stat-card.orange { border-left-color: #E65100; }
+    .stat-card span { font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card h3 { margin: 6px 0 0; font-size: 26px; color: #333; font-weight: 800; }
+    .stat-icon { width: 42px; height: 42px; background: #FFF5F5; color: #b30000; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 18px; }
 
-        .alert-success { background: #E8F5E9; border-left: 4px solid #2E7D32; padding: 14px 20px; border-radius: 6px; color: #2E7D32; font-size: 13px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .table-card {
+        background: #fff;
+        border-radius: 15px;
+        border: 1px solid #e1e5eb;
+        box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
+        padding: 25px;
+    }
 
-        /* Kartu Ringkasan */
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 25px; }
-        .stat-card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border-left: 4px solid #b30000; display: flex; justify-content: space-between; align-items: center; }
-        .stat-card.green { border-left-color: #2E7D32; }
-        .stat-card.orange { border-left-color: #E65100; }
-        .stat-card span { font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-        .stat-card h3 { margin: 6px 0 0; font-size: 26px; color: #333; font-weight: 800; }
-        .stat-icon { width: 42px; height: 42px; background: #FFF5F5; color: #b30000; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 18px; }
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
 
-        /* Kartu Tabel */
-        .table-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); padding: 25px; }
-        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
-        .table-header h3 { margin: 0; font-size: 16px; color: #b30000; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .table-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #b30000;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
 
-        .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; color: #444; cursor: pointer; background: #fff; }
+    .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 13px;
+        color: #444;
+        cursor: pointer;
+        background: #fff;
+    }
 
-        .custom-table { width: 100%; border-collapse: collapse; }
-        .custom-table th { background: #FFF5F5; color: #b30000; font-size: 11px; padding: 14px 12px; text-align: left; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; }
-        .custom-table td { padding: 14px 12px; font-size: 13px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
-        .custom-table tr:hover { background: #fafafa; }
+    .table-responsive-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
 
-        .input-nilai { width: 65px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; text-align: center; font-weight: 600; color: #333; }
-        .input-nilai:focus { outline: none; border-color: #b30000; background: #FFF5F5; }
+    .custom-table { width: 100%; border-collapse: collapse; }
+    .custom-table th { background: #FFF5F5; color: #b30000; font-size: 11px; padding: 14px 12px; text-align: left; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; }
+    .custom-table td { padding: 14px 12px; font-size: 13px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .custom-table tr:hover { background: #fafafa; }
 
-        .badge-predikat { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; font-weight: 800; font-size: 12px; }
-        .pred-A { background: #E8F5E9; color: #2E7D32; }
-        .pred-B { background: #E3F2FD; color: #1565C0; }
-        .pred-C { background: #FFF8E1; color: #F57F17; }
-        .pred-D { background: #FFEBEE; color: #C62828; }
+    .input-nilai { width: 65px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; text-align: center; font-weight: 600; color: #333; }
+    .input-nilai:focus { outline: none; border-color: #b30000; background: #FFF5F5; }
 
-        .badge-tuntas { background: #E8F5E9; color: #2E7D32; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
-        .badge-remedial { background: #FFEBEE; color: #C62828; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .badge-predikat { display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; font-weight: 800; font-size: 12px; }
+    .pred-A { background: #E8F5E9; color: #2E7D32; }
+    .pred-B { background: #E3F2FD; color: #1565C0; }
+    .pred-C { background: #FFF8E1; color: #F57F17; }
+    .pred-D { background: #FFEBEE; color: #C62828; }
 
-        .btn-simpan { background: #d32f2f; color: white; border: none; padding: 10px 22px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; transition: 0.2s; }
-        .btn-simpan:hover { background: #b30000; }
+    .badge-tuntas { background: #E8F5E9; color: #2E7D32; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .badge-remedial { background: #FFEBEE; color: #C62828; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
 
-        .bobot-info { font-size: 12px; color: #777; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    </style>
-</head>
-<body>
+    .btn-simpan { background: #d32f2f; color: white; border: none; padding: 10px 22px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .btn-simpan:hover { background: #b30000; }
 
-    <div class="dashboard-container">
+    .bobot-info { font-size: 12px; color: #777; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+</style>
+@endpush
 
-        {{-- SIDEBAR KIRI --}}
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo-icon">
-                    <i class="fa fa-graduation-cap" style="color:#b30000; font-size:16px;"></i>
-                </div>
-                <h4>SDN DR. SAMSI<br><span>Panel Guru</span></h4>
-            </div>
+@section('content')
+@if (session('success'))
+    <div class="alert-success">
+        <i class="fa fa-check-circle"></i> {{ session('success') }}
+    </div>
+@endif
 
-            <div class="menu-label">Menu Utama</div>
-            <ul class="sidebar-menu">
-                <li>
-                    <a href="{{ route('dashboard.guru') }}">
-                        <i class="fa fa-dashboard"></i> Dashboard Utama
-                    </a>
-                </li>
-            </ul>
+{{-- RINGKASAN NILAI --}}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div>
+            <span>Rata-rata Kelas</span>
+            <h3 style="color:#b30000;">{{ $rataRata }}</h3>
+        </div>
+        <div class="stat-icon"><i class="fa fa-bar-chart"></i></div>
+    </div>
+    <div class="stat-card green">
+        <div>
+            <span>Siswa Tuntas (&ge; {{ $kkm }})</span>
+            <h3 style="color:#2E7D32;">{{ $jumlahTuntas }}</h3>
+        </div>
+        <div class="stat-icon" style="background:#E8F5E9; color:#2E7D32;"><i class="fa fa-check"></i></div>
+    </div>
+    <div class="stat-card orange">
+        <div>
+            <span>Perlu Remedial (&lt; {{ $kkm }})</span>
+            <h3 style="color:#E65100;">{{ $jumlahRemedial }}</h3>
+        </div>
+        <div class="stat-icon" style="background:#FFF3E0; color:#E65100;"><i class="fa fa-exclamation-triangle"></i></div>
+    </div>
+</div>
 
-            <div class="menu-label">Akademik</div>
-            <ul class="sidebar-menu">
-                <li>
-                    <a href="{{ route('guru.jadwal') }}">
-                        <i class="fa fa-calendar"></i> Jadwal Mengajar
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('guru.absensi') }}">
-                        <i class="fa fa-check-square-o"></i> Absensi
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('guru.materi') }}">
-                        <i class="fa fa-book"></i> Materi & Tugas
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('guru.nilai') }}" class="active">
-                        <i class="fa fa-line-chart"></i> Pengelolaan Nilai
-                    </a>
-                </li>
-            </ul>
+{{-- KARTU TABEL INPUT NILAI --}}
+<div class="table-card">
+    <div class="table-header">
+        <h3><i class="fa fa-line-chart"></i> Daftar Nilai — {{ $kelasDipilih }} ({{ $mapelDipilih }})</h3>
 
-            <div class="sidebar-footer">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit"><i class="fa fa-sign-out"></i> Keluar</button>
-                </form>
-            </div>
-        </aside>
+        {{-- Filter Kelas, Mapel & Semester --}}
+        <form method="GET" action="{{ route('guru.nilai') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select name="kelas" class="filter-select" onchange="this.form.submit()">
+                <option value="Kelas 5A" {{ $kelasDipilih === 'Kelas 5A' ? 'selected' : '' }}>Kelas 5A</option>
+                <option value="Kelas 5B" {{ $kelasDipilih === 'Kelas 5B' ? 'selected' : '' }}>Kelas 5B</option>
+                <option value="Semua" {{ $kelasDipilih === 'Semua' ? 'selected' : '' }}>Semua Kelas</option>
+            </select>
 
-        {{-- KONTEN UTAMA KANAN --}}
-        <main class="main-content">
+            <select name="mapel" class="filter-select" onchange="this.form.submit()">
+                <option value="Matematika" {{ $mapelDipilih === 'Matematika' ? 'selected' : '' }}>Matematika</option>
+                <option value="Bahasa Indonesia" {{ $mapelDipilih === 'Bahasa Indonesia' ? 'selected' : '' }}>Bahasa Indonesia</option>
+                <option value="IPAS" {{ $mapelDipilih === 'IPAS' ? 'selected' : '' }}>IPAS</option>
+                <option value="PPKn" {{ $mapelDipilih === 'PPKn' ? 'selected' : '' }}>PPKn</option>
+                <option value="Seni Budaya" {{ $mapelDipilih === 'Seni Budaya' ? 'selected' : '' }}>Seni Budaya</option>
+            </select>
 
-            {{-- TOPBAR --}}
-            <header class="topbar">
-                <h2>Pengelolaan Nilai</h2>
-                <div class="topbar-right">
-                    <div class="date">
-                        <i class="fa fa-calendar"></i> {{ \Carbon\Carbon::now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y') }}
-                    </div>
-                    <div class="user-profile">
-                        <div class="user-avatar">{{ strtoupper(substr(auth()->user()->nama ?? 'G', 0, 1)) }}</div>
-                        <div class="user-info">
-                            <strong>{{ auth()->user()->nama ?? 'Guru SDN Dr. Samsi' }}</strong>
-                            <span>{{ auth()->user()->kelas_jabatan ?? 'Tenaga Pengajar' }}</span>
-                        </div>
-                    </div>
-                    <form action="{{ route('logout') }}" method="POST" style="margin:0;">
-                        @csrf
-                        <button type="submit" class="btn-keluar-top">
-                            <i class="fa fa-sign-out"></i> Keluar
-                        </button>
-                    </form>
-                </div>
-            </header>
-
-            {{-- AREA KONTEN BAWAH --}}
-            <div class="content-area">
-                <div class="welcome-text">
-                    Input & Rekap Nilai Siswa (KKM: {{ $kkm }}) — Sistem Informasi Akademik SDN Dr. Samsi
-                </div>
-
-                {{-- NOTIFIKASI SUKSES --}}
-                @if (session('success'))
-                    <div class="alert-success">
-                        <i class="fa fa-check-circle"></i> {{ session('success') }}
-                    </div>
-                @endif
-
-                {{-- RINGKASAN NILAI --}}
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div>
-                            <span>Rata-rata Kelas</span>
-                            <h3 style="color:#b30000;">{{ $rataRata }}</h3>
-                        </div>
-                        <div class="stat-icon"><i class="fa fa-bar-chart"></i></div>
-                    </div>
-                    <div class="stat-card green">
-                        <div>
-                            <span>Siswa Tuntas (&ge; {{ $kkm }})</span>
-                            <h3 style="color:#2E7D32;">{{ $jumlahTuntas }}</h3>
-                        </div>
-                        <div class="stat-icon" style="background:#E8F5E9; color:#2E7D32;"><i class="fa fa-check"></i></div>
-                    </div>
-                    <div class="stat-card orange">
-                        <div>
-                            <span>Perlu Remedial (&lt; {{ $kkm }})</span>
-                            <h3 style="color:#E65100;">{{ $jumlahRemedial }}</h3>
-                        </div>
-                        <div class="stat-icon" style="background:#FFF3E0; color:#E65100;"><i class="fa fa-exclamation-triangle"></i></div>
-                    </div>
-                </div>
-
-                {{-- KARTU TABEL INPUT NILAI --}}
-                <div class="table-card">
-                    <div class="table-header">
-                        <h3><i class="fa fa-line-chart"></i> Daftar Nilai — {{ $kelasDipilih }} ({{ $mapelDipilih }})</h3>
-
-                        {{-- Filter Kelas, Mapel & Semester --}}
-                        <form method="GET" action="{{ route('guru.nilai') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <select name="kelas" class="filter-select" onchange="this.form.submit()">
-                                <option value="Kelas 5A" {{ $kelasDipilih === 'Kelas 5A' ? 'selected' : '' }}>Kelas 5A</option>
-                                <option value="Semua" {{ $kelasDipilih === 'Semua' ? 'selected' : '' }}>Semua Kelas</option>
-                            </select>
-
-                            <select name="mapel" class="filter-select" onchange="this.form.submit()">
-                                <option value="Matematika" {{ $mapelDipilih === 'Matematika' ? 'selected' : '' }}>Matematika</option>
-                                <option value="Bahasa Indonesia" {{ $mapelDipilih === 'Bahasa Indonesia' ? 'selected' : '' }}>Bahasa Indonesia</option>
-                                <option value="IPAS" {{ $mapelDipilih === 'IPAS' ? 'selected' : '' }}>IPAS</option>
-                                <option value="PPKn" {{ $mapelDipilih === 'PPKn' ? 'selected' : '' }}>PPKn</option>
-                                <option value="Seni Budaya" {{ $mapelDipilih === 'Seni Budaya' ? 'selected' : '' }}>Seni Budaya</option>
-                            </select>
-
-                            <select name="semester" class="filter-select" onchange="this.form.submit()">
-                                <option value="Ganjil" {{ ($semesterDipilih ?? 'Ganjil') === 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
-                                <option value="Genap" {{ ($semesterDipilih ?? 'Ganjil') === 'Genap' ? 'selected' : '' }}>Genap</option>
-                            </select>
-                        </form>
-                    </div>
-
-                    <form action="{{ route('guru.nilai.simpan') }}" method="POST">
-                        @csrf
-                        <input type="hidden" name="kelas" value="{{ $kelasDipilih }}">
-                        <input type="hidden" name="mapel" value="{{ $mapelDipilih }}">
-                        <input type="hidden" name="semester" value="{{ $semesterDipilih ?? 'Ganjil' }}">
-                        <input type="hidden" name="tahun_ajaran" value="{{ $tahunAjaran ?? '2026/2027' }}">
-
-                        <table class="custom-table">
-                            <thead>
-                                <tr>
-                                    <th>NO</th>
-                                    <th>USERNAME</th>
-                                    <th>NAMA SISWA</th>
-                                    <th>NILAI (0 - 100)</th>
-                                    <th>CATATAN</th>
-                                    <th>PREDIKAT</th>
-                                    <th>STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($daftarNilai as $index => $siswa)
-                                <tr>
-                                    <td>{{ $index + 1 }}</td>
-                                    <td style="color:#888;">{{ $siswa['nisn'] }}</td>
-                                    <td style="font-weight:bold; color:#333;">{{ $siswa['nama'] }}</td>
-                                    <td>
-                                        <input type="number" step="0.01" name="nilai[{{ $siswa['id_user'] }}]" value="{{ $siswa['akhir'] }}" min="0" max="100" class="input-nilai" required>
-                                    </td>
-                                    <td>
-                                        <input type="text" name="catatan[{{ $siswa['id_user'] }}]" value="{{ $siswa['catatan'] }}" placeholder="Catatan perkembangan..." style="padding:6px 10px; border:1px solid #ddd; border-radius:6px; font-size:12px; width:100%;">
-                                    </td>
-                                    <td>
-                                        <span class="badge-predikat pred-{{ $siswa['predikat'] }}">{{ $siswa['predikat'] }}</span>
-                                    </td>
-                                    <td>
-                                        @if ($siswa['tuntas'])
-                                            <span class="badge-tuntas">Tuntas</span>
-                                        @else
-                                            <span class="badge-remedial">Remedial</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr><td colspan="7" style="text-align:center; color:#888; padding:20px;">Belum ada siswa di kelas ini.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-
-                        <div class="bobot-info">
-                            <span>* Bobot Nilai Akhir: <strong>30% Tugas + 30% UTS + 40% UAS</strong> | KKM: <strong>{{ $kkm }}</strong></span>
-                            <button type="submit" class="btn-simpan" style="margin-top:0;">
-                                <i class="fa fa-save"></i> Simpan Perubahan Nilai
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-        </main>
+            <select name="semester" class="filter-select" onchange="this.form.submit()">
+                <option value="Ganjil" {{ ($semesterDipilih ?? 'Ganjil') === 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
+                <option value="Genap" {{ ($semesterDipilih ?? 'Ganjil') === 'Genap' ? 'selected' : '' }}>Genap</option>
+            </select>
+        </form>
     </div>
 
-</body>
-</html>
+    <form action="{{ route('guru.nilai.simpan') }}" method="POST">
+        @csrf
+        <input type="hidden" name="kelas" value="{{ $kelasDipilih }}">
+        <input type="hidden" name="mapel" value="{{ $mapelDipilih }}">
+        <input type="hidden" name="semester" value="{{ $semesterDipilih ?? 'Ganjil' }}">
+        <input type="hidden" name="tahun_ajaran" value="{{ $tahunAjaran ?? '2026/2027' }}">
+
+        <div class="table-responsive-wrap">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>NO</th>
+                        <th>NAMA SISWA</th>
+                        <th>TUGAS (30%)</th>
+                        <th>UTS (30%)</th>
+                        <th>UAS (40%)</th>
+                        <th>NILAI AKHIR</th>
+                        <th>CATATAN</th>
+                        <th>PREDIKAT</th>
+                        <th>STATUS</th>
+                        <th style="text-align:center;">EDIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($daftarNilai as $index => $siswa)
+                    <tr class="row-nilai">
+                        <td>{{ $index + 1 }}</td>
+                        <td style="font-weight:bold; color:#333;">{{ $siswa['nama'] }}</td>
+                        <td>
+                            <input type="number" step="0.01" name="nilai_tugas[{{ $siswa['id_user'] }}]" value="{{ $siswa['tugas'] }}" min="0" max="100" class="input-nilai input-tugas" oninput="hitungNilaiAkhir(this)" required>
+                        </td>
+                        <td>
+                            <input type="number" step="0.01" name="nilai_uts[{{ $siswa['id_user'] }}]" value="{{ $siswa['uts'] }}" min="0" max="100" class="input-nilai input-uts" oninput="hitungNilaiAkhir(this)" required>
+                        </td>
+                        <td>
+                            <input type="number" step="0.01" name="nilai_uas[{{ $siswa['id_user'] }}]" value="{{ $siswa['uas'] }}" min="0" max="100" class="input-nilai input-uas" oninput="hitungNilaiAkhir(this)" required>
+                        </td>
+                        <td>
+                            <strong class="nilai-akhir-text" style="color:#b30000; font-size:14px;">{{ number_format($siswa['akhir'], 2) }}</strong>
+                        </td>
+                        <td>
+                            <input type="text" name="catatan[{{ $siswa['id_user'] }}]" value="{{ $siswa['catatan'] }}" placeholder="Catatan perkembangan..." style="padding:6px 10px; border:1px solid #ddd; border-radius:6px; font-size:12px; width:100%;">
+                        </td>
+                        <td>
+                            <span class="badge-predikat pred-{{ $siswa['predikat'] }}">{{ $siswa['predikat'] }}</span>
+                        </td>
+                        <td>
+                            @if ($siswa['tuntas'])
+                                <span class="badge-tuntas badge-status">Tuntas</span>
+                            @else
+                                <span class="badge-remedial badge-status">Remedial</span>
+                            @endif
+                        </td>
+                        <td style="text-align:center;">
+                            <button type="button"
+                                onclick="bukaModalEdit('{{ $siswa['id_user'] }}', '{{ addslashes($siswa['nama']) }}', '{{ $siswa['tugas'] }}', '{{ $siswa['uts'] }}', '{{ $siswa['uas'] }}', '{{ addslashes($siswa['catatan']) }}')"
+                                style="background:#1565C0; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
+                                <i class="fa fa-pencil"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="10" style="text-align:center; color:#888; padding:20px;">Belum ada siswa di kelas ini.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bobot-info">
+            <span>* Bobot Nilai Akhir: <strong>30% Tugas + 30% UTS + 40% UAS</strong> | KKM: <strong>{{ $kkm }}</strong></span>
+            <button type="submit" class="btn-simpan">
+                <i class="fa fa-save"></i> Simpan Perubahan Nilai
+            </button>
+        </div>
+    </form>
+</div>
+
+{{-- MODAL EDIT NILAI PER SISWA --}}
+<div id="modalEditNilai" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1100; justify-content:center; align-items:center;">
+    <div style="background:#fff; width:90%; max-width:460px; border-radius:12px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #eee; padding-bottom:10px;">
+            <h3 style="margin:0; font-size:16px; color:#b30000;"><i class="fa fa-pencil"></i> Edit Nilai Siswa</h3>
+            <button type="button" onclick="tutupModalEdit()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#888;">&times;</button>
+        </div>
+
+        <form action="{{ route('guru.nilai.simpan') }}" method="POST">
+            @csrf
+            <input type="hidden" name="kelas" value="{{ $kelasDipilih }}">
+            <input type="hidden" name="mapel" value="{{ $mapelDipilih }}">
+            <input type="hidden" name="semester" value="{{ $semesterDipilih ?? 'Ganjil' }}">
+            <input type="hidden" name="tahun_ajaran" value="{{ $tahunAjaran ?? '2026/2027' }}">
+
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Nama Siswa</label>
+                <input type="text" id="modal_nama_siswa" readonly style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px; background:#f5f5f5; font-weight:600; color:#333;">
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Tugas (30%)</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_tugas" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">UTS (30%)</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_uts" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">UAS (40%)</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_uas" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Nilai Akhir (Hasil Tugas, UTS &amp; UAS)</label>
+                <input type="text" id="modal_akhir" readonly style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px; background:#FFF5F5; font-weight:800; color:#b30000;">
+            </div>
+
+            <div style="margin-bottom:18px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Catatan (Opsional)</label>
+                <input type="text" id="modal_catatan" placeholder="Catatan perkembangan siswa..." style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" onclick="tutupModalEdit()" style="background:#eee; color:#444; border:none; padding:9px 16px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">Batal</button>
+                <button type="submit" style="background:#d32f2f; color:#fff; border:none; padding:9px 18px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">
+                    <i class="fa fa-save"></i> Simpan Nilai
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+    function hitungNilaiAkhir(inputEl) {
+        const row = inputEl.closest('.row-nilai');
+        if (!row) return;
+
+        const tugas = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-tugas').value) || 0));
+        const uts   = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-uts').value) || 0));
+        const uas   = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-uas').value) || 0));
+
+        const akhir = (tugas * 0.30) + (uts * 0.30) + (uas * 0.40);
+        row.querySelector('.nilai-akhir-text').textContent = akhir.toFixed(2);
+
+        const badgePredikat = row.querySelector('.badge-predikat');
+        let predikat = 'D';
+        if (akhir >= 90) predikat = 'A';
+        else if (akhir >= 80) predikat = 'B';
+        else if (akhir >= 75) predikat = 'C';
+
+        badgePredikat.textContent = predikat;
+        badgePredikat.className = 'badge-predikat pred-' + predikat;
+
+        const badgeStatus = row.querySelector('.badge-status');
+        if (akhir >= {{ $kkm }}) {
+            badgeStatus.textContent = 'Tuntas';
+            badgeStatus.className = 'badge-tuntas badge-status';
+        } else {
+            badgeStatus.textContent = 'Remedial';
+            badgeStatus.className = 'badge-remedial badge-status';
+        }
+    }
+
+    function hitungModalAkhir() {
+        const tugas = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_tugas').value) || 0));
+        const uts   = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_uts').value) || 0));
+        const uas   = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_uas').value) || 0));
+        const akhir = (tugas * 0.30) + (uts * 0.30) + (uas * 0.40);
+        document.getElementById('modal_akhir').value = akhir.toFixed(2);
+    }
+
+    function bukaModalEdit(idSiswa, namaSiswa, tugas, uts, uas, catatan) {
+        document.getElementById('modal_nama_siswa').value = namaSiswa;
+
+        const inputTugas = document.getElementById('modal_tugas');
+        const inputUts = document.getElementById('modal_uts');
+        const inputUas = document.getElementById('modal_uas');
+        const inputCatatan = document.getElementById('modal_catatan');
+
+        inputTugas.name = 'nilai_tugas[' + idSiswa + ']';
+        inputUts.name = 'nilai_uts[' + idSiswa + ']';
+        inputUas.name = 'nilai_uas[' + idSiswa + ']';
+        inputCatatan.name = 'catatan[' + idSiswa + ']';
+
+        inputTugas.value = tugas;
+        inputUts.value = uts;
+        inputUas.value = uas;
+        inputCatatan.value = catatan;
+
+        hitungModalAkhir();
+        document.getElementById('modalEditNilai').style.display = 'flex';
+    }
+
+    function tutupModalEdit() {
+        document.getElementById('modalEditNilai').style.display = 'none';
+    }
+</script>
+@endpush

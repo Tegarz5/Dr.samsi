@@ -1,4 +1,3 @@
-
 @extends('layouts.Frontend.murid')
 
 @section('title', 'Dashboard Murid')
@@ -54,7 +53,6 @@
     animation: fadeIn 0.7s ease both;
 }
 
-
 /* =====================================
    WELCOME CARD - WARNA AWAL
 ===================================== */
@@ -65,11 +63,8 @@
     border-radius: 17px;
     color: white;
     margin-bottom: 35px;
-
     border-left: none;
-
     box-shadow: 0 10px 25px rgba(184, 0, 0, .12);
-
     animation: slideDown 0.7s ease both;
 }
 
@@ -85,7 +80,6 @@
     line-height: 1.7;
     margin-bottom: 0;
 }
-
 
 /* =====================================
    SECTION HEADING
@@ -131,25 +125,18 @@
     background: #ffffff;
     padding: 20px;
     border-radius: 15px;
-
     border: 1px solid #e1e5eb;
-
     box-shadow: 0 3px 12px rgba(30, 42, 65, .04);
-
     transition: transform .3s ease, box-shadow .3s ease;
-
     display: flex;
     flex-direction: column;
-
     height: 250px;
     min-height: 250px;
-
     opacity: 0;
     animation: slideUp 0.7s ease forwards;
 }
 
 /* Animasi kartu muncul bergantian */
-
 .action-card:nth-child(1) {
     animation-delay: 0.2s;
 }
@@ -162,12 +149,7 @@
     animation-delay: 0.5s;
 }
 
-.action-card:nth-child(4) {
-    animation-delay: 0.65s;
-}
-
 /* Efek hover kartu */
-
 .action-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 8px 20px rgba(30, 42, 65, .09);
@@ -181,14 +163,11 @@
     width: 50px;
     height: 50px;
     border-radius: 12px;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
     font-size: 21px;
     margin-bottom: 15px;
-
     transition: transform .3s ease;
 }
 
@@ -197,31 +176,21 @@
 }
 
 /* ICON NILAI */
-
 .icon-nilai {
     background: #fceaea;
     color: #b80000;
 }
 
 /* ICON ABSENSI */
-
 .icon-absensi {
     background: #e6f0eb;
     color: #176b45;
 }
 
 /* ICON ULASAN */
-
 .icon-ulasan {
     background: #f8f0df;
     color: #a66a00;
-}
-
-/* ICON KHS */
-
-.icon-khs {
-    background: #eee9f7;
-    color: #7041b8;
 }
 
 /* =====================================
@@ -238,7 +207,6 @@
     font-size: 12px;
     line-height: 1.7;
     color: #788397;
-
     flex: 1;
     margin-bottom: 20px;
 }
@@ -250,18 +218,13 @@
 .action-button {
     display: block;
     width: 100%;
-
     padding: 12px;
-
     text-align: center;
     border-radius: 8px;
-
     text-decoration: none;
     color: white;
-
     font-size: 12px;
     font-weight: bold;
-
     transition: .25s ease;
 }
 
@@ -273,27 +236,18 @@
 }
 
 /* BUTTON NILAI */
-
 .button-nilai {
     background: #b80000;
 }
 
 /* BUTTON ABSENSI */
-
 .button-absensi {
     background: #176b45;
 }
 
 /* BUTTON ULASAN */
-
 .button-ulasan {
     background: #a66a00;
-}
-
-/* BUTTON KHS */
-
-.button-khs {
-    background: #7041b8;
 }
 
 /* =====================================
@@ -374,7 +328,6 @@
 
     </div>
 
-
     {{-- =================================
          SECTION HEADING
     ================================== --}}
@@ -389,16 +342,13 @@
 
     </div>
 
-
     {{-- =================================
          GRID LAYANAN AKADEMIK
     ================================== --}}
 
     <div class="action-grid">
 
-
         {{-- KARTU NILAI --}}
-
         <div class="action-card">
 
             <div class="action-icon icon-nilai">
@@ -423,9 +373,7 @@
 
         </div>
 
-
         {{-- KARTU ABSENSI --}}
-
         <div class="action-card">
 
             <div class="action-icon icon-absensi">
@@ -450,9 +398,7 @@
 
         </div>
 
-
         {{-- KARTU ULASAN --}}
-
         <div class="action-card">
 
             <div class="action-icon icon-ulasan">
@@ -476,34 +422,6 @@
             </a>
 
         </div>
-
-
-        {{-- KARTU KHS --}}
-
-        <div class="action-card">
-
-            <div class="action-icon icon-khs">
-                <i class="fa fa-graduation-cap"></i>
-            </div>
-
-            <h3>Kartu Hasil Studi</h3>
-
-            <p>
-                Lihat hasil studi dan rekap nilai akademik
-                berdasarkan mata pelajaran dan semester.
-            </p>
-
-            <a href="{{ route('murid.khs.index') }}"
-               class="action-button button-khs">
-
-                <i class="fa fa-file-text"></i>
-                Lihat Kartu Hasil Studi
-                <i class="fa fa-arrow-right"></i>
-
-            </a>
-
-        </div>
-
 
     </div>
 

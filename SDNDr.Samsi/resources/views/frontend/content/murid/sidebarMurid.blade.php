@@ -1,4 +1,3 @@
-
 @php
     $user = auth()->user();
 
@@ -35,7 +34,7 @@
     flex-direction: column;
 
     z-index: 1000;
-    overflow-y: auto;
+    overflow: hidden;
 
     box-shadow: 4px 0 25px rgba(0,0,0,.15);
 
@@ -53,21 +52,25 @@ body.no-sidebar-transition .sidebar {
 }
 
 /* =====================================================
-   SCROLLBAR
+   AREA SCROLL SIDEBAR (SCROLLBAR TERSEMBUNYI)
 ===================================================== */
 
-.sidebar::-webkit-scrollbar {
-    width: 4px;
+.sidebar .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* Edge / IE lama */
 }
 
-.sidebar::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,.3);
-    border-radius: 10px;
+.sidebar .sidebar-scroll::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
 }
-
 
 /* =====================================================
-   LOGO SEKOLAH
+   LOGO SEKOLAH (TETAP DIAM DI ATAS)
 ===================================================== */
 
 .sidebar .brand {
@@ -110,7 +113,6 @@ body.no-sidebar-transition .sidebar {
     margin-top: 5px;
     letter-spacing: .5px;
 }
-
 
 /* =====================================================
    PROFIL MURID
@@ -177,7 +179,6 @@ body.no-sidebar-transition .sidebar {
     font-weight: bold;
 }
 
-
 /* =====================================================
    MENU SIDEBAR
 ===================================================== */
@@ -239,7 +240,6 @@ body.no-sidebar-transition .sidebar {
     color: #c00016;
 }
 
-
 /* =====================================================
    TOMBOL KELUAR
 ===================================================== */
@@ -282,7 +282,6 @@ body.no-sidebar-transition .sidebar {
     color: #850000;
 }
 
-
 /* =====================================================
    RESPONSIVE HP
 ===================================================== */
@@ -309,7 +308,7 @@ body.no-sidebar-transition .sidebar {
 
 <aside class="sidebar" id="muridSidebar">
 
-    <!-- LOGO SEKOLAH -->
+    <!-- LOGO SEKOLAH (TETAP DI ATAS) -->
     <div class="brand">
         <div class="brand-icon">
             <i class="fa fa-graduation-cap"></i>
@@ -321,79 +320,105 @@ body.no-sidebar-transition .sidebar {
         </div>
     </div>
 
+    <!-- AREA YANG BISA DI-SCROLL -->
+    <div class="sidebar-scroll" id="muridSidebarScroll">
 
-    <!-- PROFIL MURID -->
-    <div class="profile">
-        <div class="profile-image">
-            {{ $inisial }}
+        <!-- PROFIL MURID -->
+        <div class="profile">
+            <div class="profile-image">
+                {{ $inisial }}
+            </div>
+
+            <h3>{{ $namaMurid }}</h3>
+            <p>{{ $kelasMurid }}</p>
+
+            <span class="profile-badge">
+                <i class="fa fa-user"></i>
+                MURID
+            </span>
         </div>
 
-        <h3>{{ $namaMurid }}</h3>
-        <p>{{ $kelasMurid }}</p>
+        <!-- MENU UTAMA -->
+        <div class="sidebar-menu">
 
-        <span class="profile-badge">
-            <i class="fa fa-user"></i>
-            MURID
-        </span>
-    </div>
+            <div class="menu-label">
+                MENU UTAMA
+            </div>
 
+            <a href="{{ route('dashboard.murid') }}"
+               class="menu-item {{ request()->routeIs('dashboard.murid') ? 'active' : '' }}">
+                <i class="fa fa-home"></i>
+                <span>Dashboard</span>
+            </a>
 
-    <!-- MENU UTAMA -->
-    <div class="sidebar-menu">
+            <a href="{{ route('murid.nilai.index') }}"
+               class="menu-item {{ request()->routeIs('murid.nilai.*') ? 'active' : '' }}">
+                <i class="fa fa-bar-chart"></i>
+                <span>Lihat Nilai</span>
+            </a>
 
-        <div class="menu-label">
-            MENU UTAMA
+            <a href="{{ route('murid.absensi.index') }}"
+               class="menu-item {{ request()->routeIs('murid.absensi.*') ? 'active' : '' }}">
+                <i class="fa fa-calendar-check-o"></i>
+                <span>Lihat Absensi</span>
+            </a>
+
+            <a href="{{ route('murid.ulasan.create') }}"
+               class="menu-item {{ request()->routeIs('murid.ulasan.*') ? 'active' : '' }}">
+                <i class="fa fa-commenting"></i>
+                <span>Ulasan Guru</span>
+            </a>
+
         </div>
 
-        <a href="{{ route('dashboard.murid') }}"
-           class="menu-item {{ request()->routeIs('dashboard.murid') ? 'active' : '' }}">
-            <i class="fa fa-home"></i>
-            <span>Dashboard</span>
-        </a>
+        <!-- TOMBOL KELUAR -->
+        <div class="sidebar-logout">
 
-        <a href="{{ route('murid.nilai.index') }}"
-           class="menu-item {{ request()->routeIs('murid.nilai.*') ? 'active' : '' }}">
-            <i class="fa fa-bar-chart"></i>
-            <span>Lihat Nilai</span>
-        </a>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
 
-        <a href="{{ route('murid.absensi.index') }}"
-           class="menu-item {{ request()->routeIs('murid.absensi.*') ? 'active' : '' }}">
-            <i class="fa fa-calendar-check-o"></i>
-            <span>Lihat Absensi</span>
-        </a>
+                <button type="submit" class="logout-button">
+                    <i class="fa fa-sign-out"></i>
 
-        <a href="{{ route('murid.khs.index') }}"
-           class="menu-item {{ request()->routeIs('murid.khs.*') ? 'active' : '' }}">
-            <i class="fa fa-graduation-cap"></i>
-            <span>Kartu Hasil Studi</span>
-        </a>
+                    <span class="logout-text">
+                        Keluar dari Akun
+                    </span>
+                </button>
 
-        <a href="{{ route('murid.ulasan.create') }}"
-           class="menu-item {{ request()->routeIs('murid.ulasan.*') ? 'active' : '' }}">
-            <i class="fa fa-commenting"></i>
-            <span>Ulasan Guru</span>
-        </a>
+            </form>
 
-    </div>
-
-
-    <!-- TOMBOL KELUAR -->
-    <div class="sidebar-logout">
-
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-
-            <button type="submit" class="logout-button">
-                <i class="fa fa-sign-out"></i>
-
-                <span class="logout-text">
-                    Keluar dari Akun
-                </span>
-            </button>
-
-        </form>
+        </div>
 
     </div>
 
 </aside>
+
+<!-- =====================================================
+     SIMPAN & PULIHKAN POSISI SCROLL SIDEBAR
+===================================================== -->
+<script>
+    (function () {
+        const scrollEl = document.getElementById('muridSidebarScroll');
+        if (!scrollEl) return;
+
+        const storageKey = 'muridSidebarScrollPos';
+
+        // Langsung pulihkan posisi scroll sebelum tampilan dirender penuh
+        const savedPos = sessionStorage.getItem(storageKey);
+        if (savedPos !== null) {
+            scrollEl.scrollTop = parseInt(savedPos, 10) || 0;
+        }
+
+        // Simpan posisi setiap kali sidebar di-scroll
+        scrollEl.addEventListener('scroll', function () {
+            sessionStorage.setItem(storageKey, scrollEl.scrollTop);
+        });
+
+        // Pastikan posisi tersimpan tepat saat tombol menu ditekan
+        scrollEl.querySelectorAll('.menu-item').forEach(function (link) {
+            link.addEventListener('click', function () {
+                sessionStorage.setItem(storageKey, scrollEl.scrollTop);
+            });
+        });
+    })();
+</script>
