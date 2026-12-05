@@ -148,25 +148,29 @@
     <div class="table-header">
         <h3><i class="fa fa-line-chart"></i> Daftar Nilai — {{ $kelasDipilih }} ({{ $mapelDipilih }})</h3>
 
-        {{-- Filter Kelas, Mapel & Semester --}}
+        {{-- Filter Kelas, Mapel, Semester & Tahun Ajaran --}}
         <form method="GET" action="{{ route('guru.nilai') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
             <select name="kelas" class="filter-select" onchange="this.form.submit()">
-                <option value="Kelas 5A" {{ $kelasDipilih === 'Kelas 5A' ? 'selected' : '' }}>Kelas 5A</option>
-                <option value="Kelas 5B" {{ $kelasDipilih === 'Kelas 5B' ? 'selected' : '' }}>Kelas 5B</option>
                 <option value="Semua" {{ $kelasDipilih === 'Semua' ? 'selected' : '' }}>Semua Kelas</option>
+                @foreach($daftarKelas as $k)
+                    <option value="{{ $k }}" {{ $kelasDipilih === $k ? 'selected' : '' }}>Kelas {{ $k }}</option>
+                @endforeach
             </select>
 
             <select name="mapel" class="filter-select" onchange="this.form.submit()">
-                <option value="Matematika" {{ $mapelDipilih === 'Matematika' ? 'selected' : '' }}>Matematika</option>
-                <option value="Bahasa Indonesia" {{ $mapelDipilih === 'Bahasa Indonesia' ? 'selected' : '' }}>Bahasa Indonesia</option>
-                <option value="IPAS" {{ $mapelDipilih === 'IPAS' ? 'selected' : '' }}>IPAS</option>
-                <option value="PPKn" {{ $mapelDipilih === 'PPKn' ? 'selected' : '' }}>PPKn</option>
-                <option value="Seni Budaya" {{ $mapelDipilih === 'Seni Budaya' ? 'selected' : '' }}>Seni Budaya</option>
+                @foreach($daftarMapel as $m)
+                    <option value="{{ $m }}" {{ $mapelDipilih === $m ? 'selected' : '' }}>{{ $m }}</option>
+                @endforeach
             </select>
 
             <select name="semester" class="filter-select" onchange="this.form.submit()">
                 <option value="Ganjil" {{ ($semesterDipilih ?? 'Ganjil') === 'Ganjil' ? 'selected' : '' }}>Ganjil</option>
                 <option value="Genap" {{ ($semesterDipilih ?? 'Ganjil') === 'Genap' ? 'selected' : '' }}>Genap</option>
+            </select>
+
+            <select name="tahun_ajaran" class="filter-select" onchange="this.form.submit()">
+                <option value="2026/2027" {{ ($tahunAjaran ?? '2026/2027') === '2026/2027' ? 'selected' : '' }}>2026/2027</option>
+                <option value="2025/2026" {{ ($tahunAjaran ?? '2026/2027') === '2025/2026' ? 'selected' : '' }}>2025/2026</option>
             </select>
         </form>
     </div>
@@ -184,11 +188,11 @@
                     <tr>
                         <th>NO</th>
                         <th>NAMA SISWA</th>
-                        <th>TUGAS (30%)</th>
-                        <th>UTS (30%)</th>
-                        <th>UAS (40%)</th>
-                        <th>NILAI AKHIR</th>
-                        <th>CATATAN</th>
+                        <th title="Pertimbangan deskripsi capaian kompetensi (tidak masuk rumus NA)">FORMATIF</th>
+                        <th title="Rata-rata Sumatif Lingkup Materi">RATA-RATA SLM</th>
+                        <th title="Sumatif Akhir Semester">SAS</th>
+                        <th title="Pembulatan((Rata-rata SLM + SAS) / 2)">NILAI AKHIR (NA)</th>
+                        <th>DESKRIPSI CAPAIAN</th>
                         <th>PREDIKAT</th>
                         <th>STATUS</th>
                         <th style="text-align:center;">EDIT</th>
@@ -198,21 +202,24 @@
                     @forelse ($daftarNilai as $index => $siswa)
                     <tr class="row-nilai">
                         <td>{{ $index + 1 }}</td>
-                        <td style="font-weight:bold; color:#333;">{{ $siswa['nama'] }}</td>
-                        <td>
-                            <input type="number" step="0.01" name="nilai_tugas[{{ $siswa['id_user'] }}]" value="{{ $siswa['tugas'] }}" min="0" max="100" class="input-nilai input-tugas" oninput="hitungNilaiAkhir(this)" required>
+                        <td style="font-weight:bold; color:#333;">
+                            {{ $siswa['nama'] }}
+                            <div style="font-size:11px; font-weight:500; color:#888;">Kelas {{ $siswa['kelas'] }}</div>
                         </td>
                         <td>
-                            <input type="number" step="0.01" name="nilai_uts[{{ $siswa['id_user'] }}]" value="{{ $siswa['uts'] }}" min="0" max="100" class="input-nilai input-uts" oninput="hitungNilaiAkhir(this)" required>
+                            <input type="number" step="0.01" name="nilai_formatif[{{ $siswa['id_user'] }}]" value="{{ $siswa['formatif'] }}" min="0" max="100" class="input-nilai input-formatif">
                         </td>
                         <td>
-                            <input type="number" step="0.01" name="nilai_uas[{{ $siswa['id_user'] }}]" value="{{ $siswa['uas'] }}" min="0" max="100" class="input-nilai input-uas" oninput="hitungNilaiAkhir(this)" required>
+                            <input type="number" step="0.01" name="nilai_slm[{{ $siswa['id_user'] }}]" value="{{ $siswa['slm'] }}" min="0" max="100" class="input-nilai input-slm" oninput="hitungNilaiAkhir(this)" required>
                         </td>
                         <td>
-                            <strong class="nilai-akhir-text" style="color:#b30000; font-size:14px;">{{ number_format($siswa['akhir'], 2) }}</strong>
+                            <input type="number" step="0.01" name="nilai_sas[{{ $siswa['id_user'] }}]" value="{{ $siswa['sas'] }}" min="0" max="100" class="input-nilai input-sas" oninput="hitungNilaiAkhir(this)" required>
                         </td>
                         <td>
-                            <input type="text" name="catatan[{{ $siswa['id_user'] }}]" value="{{ $siswa['catatan'] }}" placeholder="Catatan perkembangan..." style="padding:6px 10px; border:1px solid #ddd; border-radius:6px; font-size:12px; width:100%;">
+                            <strong class="nilai-akhir-text" style="color:#b30000; font-size:15px;">{{ (int) round($siswa['akhir']) }}</strong>
+                        </td>
+                        <td>
+                            <input type="text" name="catatan[{{ $siswa['id_user'] }}]" value="{{ $siswa['catatan'] }}" placeholder="Deskripsi capaian kompetensi..." style="padding:6px 10px; border:1px solid #ddd; border-radius:6px; font-size:12px; width:100%;">
                         </td>
                         <td>
                             <span class="badge-predikat pred-{{ $siswa['predikat'] }}">{{ $siswa['predikat'] }}</span>
@@ -226,7 +233,7 @@
                         </td>
                         <td style="text-align:center;">
                             <button type="button"
-                                onclick="bukaModalEdit('{{ $siswa['id_user'] }}', '{{ addslashes($siswa['nama']) }}', '{{ $siswa['tugas'] }}', '{{ $siswa['uts'] }}', '{{ $siswa['uas'] }}', '{{ addslashes($siswa['catatan']) }}')"
+                                onclick="bukaModalEdit('{{ $siswa['id_user'] }}', '{{ addslashes($siswa['nama']) }}', '{{ $siswa['formatif'] }}', '{{ $siswa['slm'] }}', '{{ $siswa['sas'] }}', '{{ addslashes($siswa['catatan']) }}')"
                                 style="background:#1565C0; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
                                 <i class="fa fa-pencil"></i> Edit
                             </button>
@@ -240,7 +247,7 @@
         </div>
 
         <div class="bobot-info">
-            <span>* Bobot Nilai Akhir: <strong>30% Tugas + 30% UTS + 40% UAS</strong> | KKM: <strong>{{ $kkm }}</strong></span>
+            <span>* Rumus e-Rapor Kurikulum Merdeka: <strong>NA = Pembulatan((Rata-rata SLM + SAS) / 2)</strong>. Nilai Formatif menjadi bahan pertimbangan deskripsi capaian kompetensi (tidak dihitung ke NA) | KKM: <strong>{{ $kkm }}</strong></span>
             <button type="submit" class="btn-simpan">
                 <i class="fa fa-save"></i> Simpan Perubahan Nilai
             </button>
@@ -252,7 +259,7 @@
 <div id="modalEditNilai" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1100; justify-content:center; align-items:center;">
     <div style="background:#fff; width:90%; max-width:460px; border-radius:12px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #eee; padding-bottom:10px;">
-            <h3 style="margin:0; font-size:16px; color:#b30000;"><i class="fa fa-pencil"></i> Edit Nilai Siswa</h3>
+            <h3 style="margin:0; font-size:16px; color:#b30000;"><i class="fa fa-pencil"></i> Edit Nilai Siswa (e-Rapor)</h3>
             <button type="button" onclick="tutupModalEdit()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#888;">&times;</button>
         </div>
 
@@ -270,27 +277,27 @@
 
             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:12px;">
                 <div>
-                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Tugas (30%)</label>
-                    <input type="number" step="0.01" min="0" max="100" id="modal_tugas" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Formatif (Ref.)</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_formatif" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">UTS (30%)</label>
-                    <input type="number" step="0.01" min="0" max="100" id="modal_uts" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Rata-rata SLM</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_slm" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">UAS (40%)</label>
-                    <input type="number" step="0.01" min="0" max="100" id="modal_uas" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                    <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Nilai SAS</label>
+                    <input type="number" step="0.01" min="0" max="100" id="modal_sas" oninput="hitungModalAkhir()" required style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
                 </div>
             </div>
 
             <div style="margin-bottom:12px;">
-                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Nilai Akhir (Hasil Tugas, UTS &amp; UAS)</label>
+                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Nilai Akhir — Pembulatan((SLM + SAS) / 2)</label>
                 <input type="text" id="modal_akhir" readonly style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px; background:#FFF5F5; font-weight:800; color:#b30000;">
             </div>
 
             <div style="margin-bottom:18px;">
-                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Catatan (Opsional)</label>
-                <input type="text" id="modal_catatan" placeholder="Catatan perkembangan siswa..." style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
+                <label style="display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:4px;">Deskripsi Capaian Kompetensi (Opsional)</label>
+                <input type="text" id="modal_catatan" placeholder="Susun deskripsi capaian kompetensi berdasarkan formatif..." style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #ddd; border-radius:6px;">
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -310,18 +317,17 @@
         const row = inputEl.closest('.row-nilai');
         if (!row) return;
 
-        const tugas = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-tugas').value) || 0));
-        const uts   = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-uts').value) || 0));
-        const uas   = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-uas').value) || 0));
+        const slm = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-slm').value) || 0));
+        const sas = Math.min(100, Math.max(0, parseFloat(row.querySelector('.input-sas').value) || 0));
 
-        const akhir = (tugas * 0.30) + (uts * 0.30) + (uas * 0.40);
-        row.querySelector('.nilai-akhir-text').textContent = akhir.toFixed(2);
+        const akhir = Math.round((slm + sas) / 2);
+        row.querySelector('.nilai-akhir-text').textContent = akhir;
 
         const badgePredikat = row.querySelector('.badge-predikat');
         let predikat = 'D';
         if (akhir >= 90) predikat = 'A';
         else if (akhir >= 80) predikat = 'B';
-        else if (akhir >= 75) predikat = 'C';
+        else if (akhir >= 70) predikat = 'C';
 
         badgePredikat.textContent = predikat;
         badgePredikat.className = 'badge-predikat pred-' + predikat;
@@ -337,29 +343,28 @@
     }
 
     function hitungModalAkhir() {
-        const tugas = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_tugas').value) || 0));
-        const uts   = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_uts').value) || 0));
-        const uas   = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_uas').value) || 0));
-        const akhir = (tugas * 0.30) + (uts * 0.30) + (uas * 0.40);
-        document.getElementById('modal_akhir').value = akhir.toFixed(2);
+        const slm = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_slm').value) || 0));
+        const sas = Math.min(100, Math.max(0, parseFloat(document.getElementById('modal_sas').value) || 0));
+        const akhir = Math.round((slm + sas) / 2);
+        document.getElementById('modal_akhir').value = akhir;
     }
 
-    function bukaModalEdit(idSiswa, namaSiswa, tugas, uts, uas, catatan) {
+    function bukaModalEdit(idSiswa, namaSiswa, formatif, slm, sas, catatan) {
         document.getElementById('modal_nama_siswa').value = namaSiswa;
 
-        const inputTugas = document.getElementById('modal_tugas');
-        const inputUts = document.getElementById('modal_uts');
-        const inputUas = document.getElementById('modal_uas');
+        const inputFormatif = document.getElementById('modal_formatif');
+        const inputSlm = document.getElementById('modal_slm');
+        const inputSas = document.getElementById('modal_sas');
         const inputCatatan = document.getElementById('modal_catatan');
 
-        inputTugas.name = 'nilai_tugas[' + idSiswa + ']';
-        inputUts.name = 'nilai_uts[' + idSiswa + ']';
-        inputUas.name = 'nilai_uas[' + idSiswa + ']';
+        inputFormatif.name = 'nilai_formatif[' + idSiswa + ']';
+        inputSlm.name = 'nilai_slm[' + idSiswa + ']';
+        inputSas.name = 'nilai_sas[' + idSiswa + ']';
         inputCatatan.name = 'catatan[' + idSiswa + ']';
 
-        inputTugas.value = tugas;
-        inputUts.value = uts;
-        inputUas.value = uas;
+        inputFormatif.value = formatif;
+        inputSlm.value = slm;
+        inputSas.value = sas;
         inputCatatan.value = catatan;
 
         hitungModalAkhir();

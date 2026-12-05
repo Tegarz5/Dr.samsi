@@ -115,9 +115,4 @@
         </div>
     </div>
     @endsection
-
-    {{-- Guru Section --}}
-    @section('guru')
-        @include('frontend.content.guru')
-    @endsection
 @endsection

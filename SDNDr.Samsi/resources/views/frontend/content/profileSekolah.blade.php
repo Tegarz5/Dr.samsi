@@ -84,11 +84,11 @@
                         </div>
 
                         <div style="margin-top:20px;">
-                            <a href="{{ url('ppdb') }}"
+                            <a href="{{ route('visimisi.sekolah') }}"
                                style="display:block; padding:12px; background:#CC0000; color:#FFFFFF; border-radius:10px; text-align:center; font-weight:700; font-size:14px; transition:background 0.3s;"
                                onmouseover="this.style.background='#8B0000';"
                                onmouseout="this.style.background='#CC0000';">
-                                <i class="fa fa-pencil-square-o" style="margin-right:6px;"></i>Daftar PPDB
+                                <i class="fa fa-bullseye" style="margin-right:6px;"></i>Lihat Visi &amp; Misi
                             </a>
                         </div>
                     </div>
@@ -96,10 +96,5 @@
             </div>
         </div>
     </div>
-    @endsection
-
-    {{-- Guru Section --}}
-    @section('guru')
-        @include('frontend.content.guru')
     @endsection
 @endsection

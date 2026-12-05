@@ -11,13 +11,15 @@ class KepsekController extends Controller
     public function index()
     {
         try {
-            $siswaRows = DB::table('users')->whereIn('role', ['siswa', 'murid'])->get();
-            $daftarGuru = DB::table('users')->where('role', 'guru')->orderBy('nama')->get();
-            $nilaiRows = DB::table('nilai_siswa')->get();
+            $siswaRows = DB::table('siswa')->where('is_active', true)->get();
+            $daftarGuru = DB::table('users')->where('role', 'guru')->orderBy('name')->get();
+            $daftarKelas = DB::table('kelas')->get()->keyBy('nama_kelas');
+            $nilaiRows = DB::table('nilai')->get();
             $absensiRows = DB::table('absensi')->get();
         } catch (\Throwable $e) {
             $siswaRows = collect();
             $daftarGuru = collect();
+            $daftarKelas = collect();
             $nilaiRows = collect();
             $absensiRows = collect();
         }
@@ -25,26 +27,27 @@ class KepsekController extends Controller
         $totalSiswa = $siswaRows->count();
         $totalGuru = $daftarGuru->count();
         $totalAbsensi = $absensiRows->count();
-        $totalHadir = $absensiRows->where('status', 'Hadir')->count();
+        $totalHadir = $absensiRows->filter(fn($a) => strtolower((string) $a->status) === 'hadir')->count();
         $persenHadir = $totalAbsensi > 0 ? round(($totalHadir / $totalAbsensi) * 100, 1) : 100;
-        $rataNilaiSekolah = round($nilaiRows->avg('nilai') ?? 0, 1);
+        $rataNilaiSekolah = round($nilaiRows->avg('nilai_akhir') ?? 0, 1);
+
+        $guruById = $daftarGuru->keyBy('id');
 
         $rekapPerKelas = $siswaRows
-            ->groupBy(fn($s) => $s->kelas_jabatan ?: 'Belum Ada Kelas')
-            ->map(function ($group, $kelas) use ($nilaiRows, $absensiRows, $daftarGuru) {
-                $siswaIds = $group->pluck('id_user')->all();
-                $nilaiAvg = $nilaiRows->whereIn('id_siswa', $siswaIds)->avg('nilai');
-                $absKelas = $absensiRows->whereIn('id_target', $siswaIds);
+            ->groupBy(fn($s) => $s->kelas ?: 'Belum Ada Kelas')
+            ->map(function ($group, $kelas) use ($nilaiRows, $absensiRows, $daftarKelas, $guruById) {
+                $siswaIds = $group->pluck('id')->all();
+                $nilaiAvg = $nilaiRows->whereIn('siswa_id', $siswaIds)->avg('nilai_akhir');
+                $absKelas = $absensiRows->whereIn('siswa_id', $siswaIds);
                 $absTotal = $absKelas->count();
-                $absHadir = $absKelas->where('status', 'Hadir')->count();
+                $absHadir = $absKelas->filter(fn($a) => strtolower((string) $a->status) === 'hadir')->count();
 
-                $wali = $daftarGuru->first(function ($g) use ($kelas) {
-                    return $g->kelas_jabatan && strcasecmp(trim($g->kelas_jabatan), trim($kelas)) === 0;
-                });
+                $kelasRow = $daftarKelas->get($kelas);
+                $wali = $kelasRow && $kelasRow->wali_kelas_id ? $guruById->get($kelasRow->wali_kelas_id) : null;
 
                 return [
                     'kelas'        => $kelas,
-                    'wali_kelas'   => $wali?->nama ?? '-',
+                    'wali_kelas'   => $wali?->name ?? '-',
                     'jumlah_siswa' => $group->count(),
                     'rata_nilai'   => $nilaiAvg ? round($nilaiAvg, 1) : 0,
                     'persen_hadir' => $absTotal > 0 ? round(($absHadir / $absTotal) * 100, 1) : 100,
@@ -55,8 +58,8 @@ class KepsekController extends Controller
 
         try {
             $daftarSupervisi = DB::table('supervisi_guru')
-                ->join('users as guru', 'supervisi_guru.guru_id', '=', 'guru.id_user')
-                ->select('supervisi_guru.*', 'guru.nama as nama_guru')
+                ->join('users as guru', 'supervisi_guru.guru_id', '=', 'guru.id')
+                ->select('supervisi_guru.*', 'guru.name as nama_guru')
                 ->orderBy('supervisi_guru.tanggal', 'desc')
                 ->get();
         } catch (\Throwable $e) {
@@ -77,7 +80,7 @@ class KepsekController extends Controller
     public function storeSupervisi(Request $request)
     {
         $request->validate([
-            'guru_id' => 'required|integer|exists:users,id_user',
+            'guru_id' => 'required|integer|exists:users,id',
             'tanggal' => 'required|date',
             'skor'    => 'required|integer|min:1|max:100',
             'aspek'   => 'required|string|max:150',

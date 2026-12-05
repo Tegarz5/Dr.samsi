@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Nilai;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,78 +58,22 @@ class MuridController extends Controller
             ->orderBy('n.mata_pelajaran', 'asc')
             ->get()
             ->map(function ($row) {
-                $nilai = (float) $row->nilai_akhir;
-                $grade = $row->predikat ?: ($nilai >= 90 ? 'A' : ($nilai >= 80 ? 'B' : ($nilai >= 70 ? 'C' : 'D')));
+                $nilai = (int) round((float) $row->nilai_akhir);
+                $grade = $row->predikat ?: Nilai::hitungPredikat($nilai);
 
                 return [
                     'mapel'        => $row->mata_pelajaran,
                     'guru'         => $row->nama_guru,
                     'nilai'        => $nilai,
                     'grade'        => $grade,
-                    'semester'     => $row->semester,
-                    'tahun_ajaran' => '-',
+                    'semester'     => $row->semester ?: 'Ganjil',
+                    'tahun_ajaran' => $row->tahun_ajaran ?? '2026/2027',
                     'catatan'      => $row->catatan,
                 ];
             })
             ->toArray();
 
         return view('frontend.content.murid.nilaiMurid', compact('dataNilai'));
-    }
-
-    public function absensi()
-    {
-        $siswa = $this->resolveSiswa();
-        $siswaId = $siswa->id ?? 0;
-
-        $dataAbsensi = DB::table('absensi')
-            ->where('siswa_id', $siswaId)
-            ->orderBy('tanggal', 'desc')
-            ->get()
-            ->map(function ($row) {
-                $tgl = Carbon::parse($row->tanggal)->locale('id');
-                return [
-                    'tanggal'    => $tgl->translatedFormat('d F Y'),
-                    'hari'       => $tgl->translatedFormat('l'),
-                    'masuk'      => $row->status === 'hadir' ? '07:00' : '-',
-                    'pulang'     => $row->status === 'hadir' ? '13:00' : '-',
-                    'status'     => ucfirst($row->status),
-                    'keterangan' => $row->keterangan ?: '-',
-                ];
-            })
-            ->toArray();
-
-        return view('frontend.content.murid.absensiMurid', compact('dataAbsensi'));
-    }
-
-    public function khs()
-    {
-        $user = Auth::user();
-        $siswa = $this->resolveSiswa();
-        $siswaId = $siswa->id ?? 0;
-
-        $rows = DB::table('nilai')
-            ->where('siswa_id', $siswaId)
-            ->orderBy('mata_pelajaran', 'asc')
-            ->get();
-
-        $daftarNilai = $rows->map(function ($r) {
-            return [
-                'mapel' => $r->mata_pelajaran,
-                'nilai' => (float) $r->nilai_akhir,
-            ];
-        })->toArray();
-
-        $firstRow = $rows->first();
-        $murid = [
-            'nama'         => $siswa->nama ?? $user->name,
-            'nis'          => $siswa->nisn ?? $user->nisn ?? '-',
-            'kelas'        => $siswa->kelas ?? $user->jabatan ?? '-',
-            'semester'     => $firstRow->semester ?? 'Ganjil 2026/2027',
-            'tahun_ajaran' => $siswa->tahun_ajaran ?? '2026/2027',
-            'wali_kelas'   => DB::table('users')->where('role', 'guru')->value('name') ?? '-',
-        ];
-
-        return view('frontend.content.murid.khsMurid', compact('murid', 'daftarNilai'));
     }
 
     public function ulasanCreate()
@@ -157,19 +102,30 @@ class MuridController extends Controller
             'isi_ulasan'      => 'required|string|min:5|max:1000',
         ]);
 
-        if (!Schema::hasTable('evaluasi_guru')) {
-            return redirect()->route('murid.ulasan.create')
-                ->with('error', 'Fitur ulasan guru belum memiliki tabel evaluasi_guru di database.');
+        if (Schema::hasTable('evaluasi_guru')) {
+            DB::table('evaluasi_guru')->insert([
+                'id_pengisi'       => Auth::id(),
+                'id_guru_dinilai'  => $request->input('id_guru_dinilai'),
+                'tanggal'          => now()->toDateString(),
+                'skor'             => $request->input('rating'),
+                'catatan_evaluasi' => $request->input('isi_ulasan'),
+                'created_at'       => now(),
+            ]);
+        } else {
+            $siswa = $this->resolveSiswa();
+            DB::table('evaluasi')->insert([
+                'guru_id'        => (int) $request->input('id_guru_dinilai'),
+                'kelas'          => $siswa->kelas ?? '-',
+                'mata_pelajaran' => 'Ulasan Murid',
+                'jenis_evaluasi' => 'Ulasan Murid (Skor ' . $request->input('rating') . '/5)',
+                'semester'       => 'Ganjil',
+                'jumlah_siswa'   => 1,
+                'deskripsi'      => $request->input('isi_ulasan'),
+                'status'         => 'menunggu',
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ]);
         }
-
-        DB::table('evaluasi_guru')->insert([
-            'id_pengisi'       => Auth::id(),
-            'id_guru_dinilai'  => $request->input('id_guru_dinilai'),
-            'tanggal'          => now()->toDateString(),
-            'skor'             => $request->input('rating'),
-            'catatan_evaluasi' => $request->input('isi_ulasan'),
-            'created_at'       => now(),
-        ]);
 
         return redirect()->route('murid.ulasan.create')
             ->with('success', 'Ulasan guru berhasil dikirim dan tersimpan di database!');

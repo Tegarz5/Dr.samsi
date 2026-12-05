@@ -1,7 +1,7 @@
 @php
     $user = auth()->user();
-    $namaKepsek = $user->nama ?? $user->name ?? 'Kepala Sekolah';
-    $jabatanKepsek = $user->kelas_jabatan ?? 'Kepala Sekolah';
+    $namaKepsek = $user->name ?? 'Kepala Sekolah';
+    $jabatanKepsek = $user->jabatan ?? 'Kepala Sekolah';
     $inisial = strtoupper(substr($namaKepsek, 0, 1));
 @endphp
 <!DOCTYPE html>
@@ -553,7 +553,7 @@
                             <select name="guru_id" class="form-control-custom" required>
                                 <option value="">-- Pilih Guru --</option>
                                 @foreach ($daftarGuru as $g)
-                                    <option value="{{ $g->id_user }}">{{ $g->nama }}</option>
+                                    <option value="{{ $g->id }}">{{ $g->name }}</option>
                                 @endforeach
                             </select>
                         </div>

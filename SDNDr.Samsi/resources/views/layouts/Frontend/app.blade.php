@@ -119,22 +119,13 @@
            @include('frontend.content.header')
         </header>
 
-        <!-- Slider Area -->
-        <div class="slider1-area overlay-default">
+        <!-- Hero / Slider Area -->
+        @hasSection('slider')
             @yield('slider')
-        </div>
+        @endif
 
         <!-- About Area -->
         @yield('about')
-
-        <!-- Video Area -->
-        @yield('video')
-
-        <!-- Lecturers Area -->
-        @yield('guru')
-
-        <!-- News and Event Area -->
-        @yield('beritaEvent')
 
         <!-- Footer Area -->
         <footer>
