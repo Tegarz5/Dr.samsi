@@ -109,6 +109,7 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('guru', [AdminGuruController::class, 'index'])->name('guru');
     Route::post('guru', [AdminGuruController::class, 'store'])->name('guru.store');
     Route::put('guru/{id}', [AdminGuruController::class, 'update'])->name('guru.update');
+    Route::post('guru/{id}/toggle-status', [AdminGuruController::class, 'toggleStatus'])->name('guru.toggle-status');
     Route::put('guru/{id}/password', [AdminGuruController::class, 'updatePassword'])->name('guru.password');
     Route::delete('guru/{id}', [AdminGuruController::class, 'destroy'])->name('guru.destroy');
 

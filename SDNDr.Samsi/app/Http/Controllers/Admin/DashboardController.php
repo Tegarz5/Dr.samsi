@@ -12,7 +12,7 @@ class DashboardController extends Controller
     public function index()
     {
         $totalSiswa      = DB::table('siswa')->where('is_active', true)->count();
-        $totalGuru       = DB::table('users')->where('role', 'guru')->count();
+        $totalGuru       = DB::table('users')->where('role', 'guru')->where('is_active', true)->count();
         $totalRombel     = Schema::hasTable('kelas')
             ? DB::table('kelas')->count()
             : DB::table('siswa')->where('is_active', true)->whereNotNull('kelas')->distinct('kelas')->count('kelas');

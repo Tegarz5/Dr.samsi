@@ -12,8 +12,61 @@
     <link rel="shortcut icon" type="image/x-icon" href="{{asset('Assets/Frontend/img/favicon.png')}}">
     @include('layouts.Frontend.style')
     <style>
-        body { font-family: 'Poppins', 'Roboto', sans-serif; }
+        html, body {
+            height: auto !important;
+            min-height: 100%;
+            overflow-x: clip;
+            font-family: 'Poppins', 'Roboto', sans-serif;
+            -webkit-overflow-scrolling: touch;
+        }
+        #wrapper {
+            overflow: visible !important;
+            overflow-x: clip !important;
+            transition: none !important;
+        }
         h1, h2, h3, h4, h5, h6 { font-family: 'Poppins', 'Roboto', sans-serif; }
+
+        /* Smooth Scroll-Reveal Animations */
+        .reveal-item {
+            opacity: 0;
+            transform: translate3d(0, 26px, 0);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+        .reveal-item.reveal-left {
+            transform: translate3d(-28px, 0, 0);
+        }
+        .reveal-item.reveal-right {
+            transform: translate3d(28px, 0, 0);
+        }
+        .reveal-item.is-visible {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+
+        /* Hero entrance animations */
+        @keyframes heroFadeUp {
+            from { opacity: 0; transform: translate3d(0, 22px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        @keyframes heroFadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .hero-animate-text {
+            animation: heroFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .hero-animate-img {
+            animation: heroFadeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+        }
+        .hero-badge-float {
+            animation: floatGentle 4.5s ease-in-out infinite;
+        }
 
         /* Back to Top */
         #backToTop {
@@ -22,27 +75,49 @@
             right: 30px;
             width: 46px;
             height: 46px;
-            background: #CC0000;
+            padding: 0 !important;
+            margin: 0 !important;
+            line-height: 1 !important;
+            background: linear-gradient(135deg, #CC0000, #8B0000);
             color: #FFFFFF;
+            border: 2px solid rgba(255, 215, 0, 0.7);
             border-radius: 50%;
-            display: none;
-            align-items: center;
-            justify-content: center;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
             font-size: 18px;
             cursor: pointer;
             z-index: 9999;
-            box-shadow: 0 4px 15px rgba(204,0,0,0.35);
-            transition: all 0.3s;
-            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(139,0,0,0.4);
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+            text-decoration: none !important;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+
+        #backToTop i,
+        #backToTop .fa {
+            position: static !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1 !important;
+            display: block !important;
+            transform: translateY(-1px);
         }
 
         #backToTop:hover {
             background: #8B0000;
             transform: translateY(-3px);
-            box-shadow: 0 8px 20px rgba(204,0,0,0.4);
+            box-shadow: 0 10px 24px rgba(204,0,0,0.45);
+            color: #FFD700;
         }
 
-        #backToTop.show { display: flex; }
+        #backToTop.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
 
         /* Preloader */
         #preloader {
@@ -55,6 +130,7 @@
             align-items: center;
             justify-content: center;
             flex-direction: column;
+            transition: opacity 0.35s ease;
         }
 
         /* Hilangkan scrollUp bawaan plugin agar tidak muncul dua tombol panah ke atas */
@@ -128,9 +204,11 @@
         @yield('about')
 
         <!-- Footer Area -->
-        <footer>
-            @include('frontend.content.footer')
-        </footer>
+        @if (!View::hasSection('hide_footer') && !request()->routeIs('login'))
+            <footer>
+                @include('frontend.content.footer')
+            </footer>
+        @endif
     </div>
     <!-- Main Body Area End Here -->
 
@@ -144,25 +222,61 @@
     <script>
         // Preloader
         window.addEventListener('load', function() {
-            document.getElementById('preloader').style.opacity = '0';
-            setTimeout(function() {
-                document.getElementById('preloader').style.display = 'none';
-            }, 400);
-        });
-
-        // Back to top
-        window.addEventListener('scroll', function() {
-            var btn = document.getElementById('backToTop');
-            if (window.scrollY > 300) {
-                btn.classList.add('show');
-            } else {
-                btn.classList.remove('show');
+            var preloader = document.getElementById('preloader');
+            if (preloader) {
+                preloader.style.opacity = '0';
+                setTimeout(function() {
+                    preloader.style.display = 'none';
+                }, 350);
             }
         });
 
-        document.getElementById('backToTop').addEventListener('click', function(e) {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        // Back to top (passive scroll + rAF for zero scroll lag)
+        (function() {
+            var btn = document.getElementById('backToTop');
+            var ticking = false;
+
+            window.addEventListener('scroll', function() {
+                if (!ticking) {
+                    window.requestAnimationFrame(function() {
+                        if (window.scrollY > 300) {
+                            btn.classList.add('show');
+                        } else {
+                            btn.classList.remove('show');
+                        }
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        })();
+
+        // Smooth Scroll Reveal via IntersectionObserver
+        document.addEventListener('DOMContentLoaded', function() {
+            var revealEls = document.querySelectorAll('.reveal-item');
+            if (!revealEls.length) return;
+
+            if ('IntersectionObserver' in window) {
+                var observer = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (entry.isIntersecting) {
+                            var delay = entry.target.getAttribute('data-delay') || '0';
+                            entry.target.style.transitionDelay = delay + 'ms';
+                            entry.target.classList.add('is-visible');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+
+                revealEls.forEach(function(el) { observer.observe(el); });
+            } else {
+                revealEls.forEach(function(el) { el.classList.add('is-visible'); });
+            }
         });
     </script>
 </body>

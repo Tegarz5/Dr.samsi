@@ -13,7 +13,7 @@
         <div class="row" style="display:flex; align-items:center; flex-wrap:wrap;">
 
             {{-- Teks profil --}}
-            <div class="col-lg-7 col-md-7 col-sm-12 col-xs-12 wow fadeInLeft" data-wow-duration="1s" data-wow-delay=".2s">
+            <div class="col-lg-7 col-md-7 col-sm-12 col-xs-12 reveal-item reveal-left" data-delay="80">
                 {{-- Badge label --}}
                 <div style="display:inline-flex; align-items:center; gap:8px; background:#FFF5F5; border:1px solid #FFD0D0; border-radius:25px; padding:5px 16px; margin-bottom:16px;">
                     <span style="display:inline-block; width:8px; height:8px; background:#CC0000; border-radius:50%;"></span>
@@ -25,54 +25,24 @@
                     Sekolah Dasar Negeri Dr. Samsi merupakan lembaga pendidikan dasar yang berkomitmen mencetak generasi unggul, berakhlak mulia, cerdas, serta memiliki semangat nasionalisme yang tinggi melalui penerapan Kurikulum Merdeka Belajar.
                 </p>
 
-                {{-- Quick stats --}}
-                <div class="row" style="margin-top:30px;">
-                    <div class="col-xs-4" style="text-align:center; padding:0 10px;">
-                        <div style="background:linear-gradient(135deg,#CC0000,#8B0000); border-radius:12px; padding:16px 8px; color:#FFFFFF;">
-                            <div style="font-size:28px; font-weight:800; color:#FFD700;">25+</div>
-                            <div style="font-size:11px; opacity:0.85; line-height:1.3;">Tahun Pengalaman</div>
-                        </div>
-                    </div>
-                    <div class="col-xs-4" style="text-align:center; padding:0 10px;">
-                        <div style="background:#FFF5F5; border:2px solid #FFE5E5; border-radius:12px; padding:16px 8px; color:#CC0000;">
-                            <div style="font-size:28px; font-weight:800; color:#CC0000;">500+</div>
-                            <div style="font-size:11px; color:#888; line-height:1.3;">Siswa Aktif</div>
-                        </div>
-                    </div>
-                    <div class="col-xs-4" style="text-align:center; padding:0 10px;">
-                        <div style="background:#FFF5F5; border:2px solid #FFE5E5; border-radius:12px; padding:16px 8px; color:#CC0000;">
-                            <div style="font-size:28px; font-weight:800; color:#CC0000;">30+</div>
-                            <div style="font-size:11px; color:#888; line-height:1.3;">Tenaga Pengajar</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div style="margin-top:28px;">
-                    <a href="{{ route('profile.sekolah') }}" style="display:inline-block; padding:12px 32px; background:#CC0000; color:#FFFFFF; border-radius:30px; font-weight:700; font-size:14px; border:2px solid #CC0000; transition:all 0.3s; margin-right:12px;">
+                <div style="margin-top:34px; display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:14px;">
+                    <a href="{{ route('profile.sekolah') }}" class="about-btn-solid">
                         <i class="fa fa-info-circle" style="margin-right:6px;"></i>Profil Lengkap
                     </a>
-                    <a href="{{ route('visimisi.sekolah') }}" style="display:inline-block; padding:12px 32px; background:transparent; color:#CC0000; border-radius:30px; font-weight:700; font-size:14px; border:2px solid #CC0000; transition:all 0.3s;">
+                    <a href="{{ route('visimisi.sekolah') }}" class="about-btn-outline">
                         <i class="fa fa-bullseye" style="margin-right:6px;"></i>Visi &amp; Misi
                     </a>
                 </div>
             </div>
 
-            {{-- Gambar profil --}}
-            <div class="col-lg-5 col-md-5 col-sm-12 col-xs-12 wow fadeInRight" data-wow-duration="1s" data-wow-delay=".3s">
+            {{-- Gambar profil jelas tanpa gradasi & tanpa badge info --}}
+            <div class="col-lg-5 col-md-5 col-sm-12 col-xs-12 reveal-item reveal-right" data-delay="160">
                 <div class="about-img-holder" style="position:relative; text-align:center;">
-                    <div style="position:absolute; top:-15px; right:-15px; width:120px; height:120px; background:#FFD700; border-radius:50%; opacity:0.15; z-index:0;"></div>
-                    <div style="position:absolute; bottom:-15px; left:-15px; width:80px; height:80px; background:#CC0000; border-radius:50%; opacity:0.1; z-index:0;"></div>
-
-                    <img src="{{ asset('Assets/Frontend/img/about/1.jpg') }}"
-                         alt="Profil Sekolah"
-                         class="img-responsive"
-                         style="max-height:380px; border-radius:16px; box-shadow:0 15px 40px rgba(204,0,0,0.15); border:5px solid #FFE5E5; position:relative; z-index:1; margin:0 auto;" />
-
-                    {{-- Floating badge akreditasi --}}
-                    <div style="position:absolute; bottom:20px; left:0; background:linear-gradient(135deg,#CC0000,#8B0000); color:#FFFFFF; border-radius:12px; padding:12px 18px; box-shadow:0 8px 20px rgba(204,0,0,0.3); z-index:2;">
-                        <div style="font-size:11px; opacity:0.8; text-transform:uppercase; letter-spacing:1px;">Akreditasi</div>
-                        <div style="font-size:22px; font-weight:800; color:#FFD700; line-height:1;">A</div>
-                        <div style="font-size:10px; opacity:0.7;">Sangat Baik</div>
+                    <div class="about-image-card">
+                        <img src="{{ asset('Assets/Frontend/img/about/1.jpg') }}"
+                             alt="Profil Sekolah"
+                             class="img-responsive"
+                             style="width:100%; max-height:380px; object-fit:cover; display:block; margin:0 auto;" />
                     </div>
                 </div>
             </div>
@@ -99,9 +69,9 @@
 
         <div class="row">
             {{-- Keunggulan 1: Akademik --}}
-            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay=".1s">
-                <div style="background:#FFFFFF; border-radius:16px; padding:36px 28px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.07); border-top:5px solid #CC0000; margin-bottom:24px; transition:all 0.3s;" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 15px 35px rgba(204,0,0,0.15)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.07)';">
-                    <div style="width:72px; height:72px; background:linear-gradient(135deg,#CC0000,#8B0000); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 reveal-item" data-delay="80">
+                <div class="pillar-card pillar-card-red">
+                    <div class="pillar-icon" style="background:linear-gradient(135deg,#CC0000,#8B0000);">
                         <i class="fa fa-graduation-cap" style="font-size:30px; color:#FFFFFF;"></i>
                     </div>
                     <h3 style="font-size:19px; font-weight:700; color:#CC0000; margin-bottom:10px;">Akademik Unggul</h3>
@@ -110,9 +80,9 @@
             </div>
 
             {{-- Keunggulan 2: Karakter --}}
-            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay=".2s">
-                <div style="background:#FFFFFF; border-radius:16px; padding:36px 28px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.07); border-top:5px solid #FFD700; margin-bottom:24px; transition:all 0.3s;" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 15px 35px rgba(255,215,0,0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.07)';">
-                    <div style="width:72px; height:72px; background:linear-gradient(135deg,#FFD700,#FFA500); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 reveal-item" data-delay="180">
+                <div class="pillar-card pillar-card-gold">
+                    <div class="pillar-icon" style="background:linear-gradient(135deg,#FFD700,#FFA500);">
                         <i class="fa fa-heart" style="font-size:30px; color:#FFFFFF;"></i>
                     </div>
                     <h3 style="font-size:19px; font-weight:700; color:#8B0000; margin-bottom:10px;">Berkarakter Mulia</h3>
@@ -121,15 +91,105 @@
             </div>
 
             {{-- Keunggulan 3: Fasilitas --}}
-            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 wow fadeInUp" data-wow-duration="1s" data-wow-delay=".3s">
-                <div style="background:#FFFFFF; border-radius:16px; padding:36px 28px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.07); border-top:5px solid #CC0000; margin-bottom:24px; transition:all 0.3s;" onmouseover="this.style.transform='translateY(-8px)'; this.style.boxShadow='0 15px 35px rgba(204,0,0,0.15)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(0,0,0,0.07)';">
-                    <div style="width:72px; height:72px; background:linear-gradient(135deg,#CC0000,#8B0000); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+            <div class="col-lg-4 col-md-4 col-sm-4 col-xs-12 reveal-item" data-delay="280">
+                <div class="pillar-card pillar-card-red">
+                    <div class="pillar-icon" style="background:linear-gradient(135deg,#CC0000,#8B0000);">
                         <i class="fa fa-building" style="font-size:30px; color:#FFFFFF;"></i>
                     </div>
-                    <h3 style="font-size:19px; font-weight:700; color:#CC0000; margin-bottom:10px;">Fasilitas Lengkap</h3>
-                    <p style="color:#666; font-size:14px; line-height:1.7; margin:0;">Ruang kelas modern, perpustakaan, laboratorium, lapangan olahraga, dan fasilitas penunjang belajar lainnya yang memadai.</p>
+                    <h3 style="font-size:19px; font-weight:700; color:#CC0000; margin-bottom:10px;">Fasilitas Memadai</h3>
+                    <p style="color:#666; font-size:14px; line-height:1.7; margin:0;">Ruang kelas yang nyaman, perpustakaan, lapangan olahraga, dan fasilitas penunjang belajar lainnya yang memadai.</p>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .about-image-card {
+        position: relative;
+        z-index: 1;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 4px solid #FFE5E5;
+        box-shadow: 0 18px 42px rgba(204, 0, 0, 0.14);
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+    }
+    .about-image-card:hover {
+        transform: translateY(-4px) scale(1.01);
+        box-shadow: 0 24px 50px rgba(204, 0, 0, 0.2);
+    }
+    .about-btn-solid {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 30px;
+        background: #CC0000;
+        color: #FFFFFF !important;
+        border-radius: 30px;
+        font-weight: 700;
+        font-size: 14px;
+        border: 2px solid #CC0000;
+        text-decoration: none !important;
+        box-shadow: 0 6px 16px rgba(204,0,0,0.22);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, box-shadow 0.28s ease;
+    }
+    .about-btn-solid:hover {
+        background: #8B0000;
+        border-color: #8B0000;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(139,0,0,0.3);
+    }
+    .about-btn-outline {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 30px;
+        background: transparent;
+        color: #CC0000 !important;
+        border-radius: 30px;
+        font-weight: 700;
+        font-size: 14px;
+        border: 2px solid #CC0000;
+        text-decoration: none !important;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, color 0.28s ease;
+    }
+    .about-btn-outline:hover {
+        background: #CC0000;
+        color: #FFFFFF !important;
+        transform: translateY(-3px);
+    }
+    .pillar-card {
+        background: #FFFFFF;
+        border-radius: 16px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        margin-bottom: 24px;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+    .pillar-card-red {
+        border-top: 5px solid #CC0000;
+    }
+    .pillar-card-gold {
+        border-top: 5px solid #FFD700;
+    }
+    .pillar-card-red:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 36px rgba(204,0,0,0.14);
+    }
+    .pillar-card-gold:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 36px rgba(255,215,0,0.22);
+    }
+    .pillar-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pillar-card:hover .pillar-icon {
+        transform: scale(1.08);
+    }
+</style>

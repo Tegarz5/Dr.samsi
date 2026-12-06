@@ -11,8 +11,13 @@
             <a href="{{ route('admin.dashboard') }}">Dashboard</a> &rsaquo; Guru
         </div>
     </div>
-    <div style="font-size:13px; color:#888;">
-        Total: <strong style="color:#CC0000;">{{ $daftarGuru->count() }}</strong> Guru Terdaftar
+    <div style="font-size:13px; color:#888; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span>Tenaga Pengajar Aktif: <strong style="color:#CC0000;">{{ $daftarGuruAktif->count() }}</strong> Guru</span>
+        @if($daftarGuruNonaktif->count() > 0)
+            <span style="background:#FFF3E0; color:#E65100; border:1px solid #FFE0B2; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:700;">
+                {{ $daftarGuruNonaktif->count() }} Nonaktif
+            </span>
+        @endif
     </div>
 </div>
 
@@ -83,7 +88,7 @@
         <div class="admin-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid #FFE5E5;">
                 <h4 class="admin-card-title" style="margin:0; border:none; padding:0;">
-                    <i class="fa fa-list"></i> Daftar Guru
+                    <i class="fa fa-list"></i> Daftar Guru Aktif
                 </h4>
                 <form action="{{ route('admin.guru') }}" method="GET" style="display:flex; gap:6px; align-items:center;">
                     <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama / username / NIP..."
@@ -108,7 +113,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($daftarGuru as $guru)
+                        @forelse($daftarGuruAktif as $guru)
                             @php
                                 $kelasArr = is_array($guru->kelas_diajar) ? $guru->kelas_diajar : [];
                                 $isGuruMapel = !empty($guru->mapel_id) && $guru->mapel;
@@ -160,6 +165,14 @@
                                             class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; margin-right:3px; background:#FFF8E1; color:#8B0000; border-color:#FFE082;">
                                         <i class="fa fa-key"></i> Edit Password
                                     </button>
+                                    <form action="{{ route('admin.guru.toggle-status', $guru->id) }}" method="POST" style="display:inline-block; margin-right:3px;">
+                                        @csrf
+                                        <button type="submit"
+                                                class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; background:#FFF3E0; color:#E65100; border-color:#FFE0B2;"
+                                                title="Nonaktifkan Guru">
+                                            <i class="fa fa-ban"></i> Nonaktifkan
+                                        </button>
+                                    </form>
                                     <button type="button"
                                             data-id="{{ $guru->id }}"
                                             data-name="{{ $guru->name }}"
@@ -173,7 +186,7 @@
                             <tr>
                                 <td colspan="4" style="text-align:center; padding:36px 14px; color:#999;">
                                     <i class="fa fa-user" style="font-size:28px; color:#ddd; display:block; margin-bottom:8px;"></i>
-                                    Belum ada data guru terdaftar.
+                                    Belum ada data guru aktif.
                                 </td>
                             </tr>
                         @endforelse
@@ -181,6 +194,100 @@
                 </table>
             </div>
         </div>
+
+        {{-- Tampilan Guru Nonaktif (muncul jika ada guru nonaktif) --}}
+        @if($daftarGuruNonaktif->count() > 0)
+            <div class="admin-card" style="margin-top:20px; border-top:4px solid #E65100;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:2px solid #FFF3E0;">
+                    <div>
+                        <h4 class="admin-card-title" style="margin:0; border:none; padding:0; color:#E65100;">
+                            <i class="fa fa-user-times"></i> Daftar Guru Nonaktif ({{ $daftarGuruNonaktif->count() }})
+                        </h4>
+                        <div style="font-size:12px; color:#888; margin-top:4px;">
+                            Guru nonaktif tidak dihitung ke dalam jumlah tenaga pengajar dan tidak dapat login.
+                        </div>
+                    </div>
+                    <span style="background:#FFF3E0; color:#E65100; border:1px solid #FFE0B2; padding:4px 12px; border-radius:14px; font-size:11.5px; font-weight:700;">
+                        Status: Nonaktif
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table admin-table" style="margin:0;">
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Username</th>
+                                <th>Jenis &amp; Status</th>
+                                <th style="text-align:center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($daftarGuruNonaktif as $guru)
+                                @php
+                                    $kelasArr = is_array($guru->kelas_diajar) ? $guru->kelas_diajar : [];
+                                    $isGuruMapel = !empty($guru->mapel_id) && $guru->mapel;
+                                @endphp
+                                <tr style="background:#FFFDF9;">
+                                    <td>
+                                        <div style="font-weight:700; color:#555;">{{ $guru->name }}</div>
+                                        <div style="font-size:11.5px; color:#999;">NIP: {{ $guru->nip ?: '-' }}</div>
+                                    </td>
+                                    <td>
+                                        <span style="font-family:monospace; color:#888; font-weight:600; font-size:12.5px;">
+                                            {{ $guru->username }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if($isGuruMapel)
+                                            <span style="display:inline-block; background:#F5F5F5; color:#666; border:1px solid #E0E0E0; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700;">
+                                                Guru Mapel: {{ $guru->mapel->nama_mapel }}
+                                            </span>
+                                        @else
+                                            <span style="display:inline-block; background:#F5F5F5; color:#666; border:1px solid #E0E0E0; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700;">
+                                                Guru Kelas
+                                            </span>
+                                        @endif
+                                        <span style="display:inline-block; background:#FFEBEE; color:#C62828; border:1px solid #FFCDD2; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; margin-left:4px;">
+                                            Nonaktif
+                                        </span>
+                                    </td>
+                                    <td style="text-align:center; white-space:nowrap;">
+                                        <form action="{{ route('admin.guru.toggle-status', $guru->id) }}" method="POST" style="display:inline-block; margin-right:3px;">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="btn-admin-secondary" style="padding:5px 10px; font-size:11px; border-radius:6px; background:#E8F5E9; color:#2E7D32; border-color:#C8E6C9;">
+                                                <i class="fa fa-check-circle"></i> Aktifkan
+                                            </button>
+                                        </form>
+                                        <button type="button"
+                                                onclick="bukaModalEditGuru(this)"
+                                                data-id="{{ $guru->id }}"
+                                                data-name="{{ $guru->name }}"
+                                                data-username="{{ $guru->username }}"
+                                                data-email="{{ $guru->email }}"
+                                                data-nip="{{ $guru->nip ?? '' }}"
+                                                data-mapel-id="{{ $guru->mapel_id ?? '' }}"
+                                                data-kelas='@json($kelasArr)'
+                                                data-active="0"
+                                                class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; margin-right:3px;">
+                                            <i class="fa fa-pencil"></i> Edit
+                                        </button>
+                                        <button type="button"
+                                                data-id="{{ $guru->id }}"
+                                                data-name="{{ $guru->name }}"
+                                                onclick="hapusGuru(this.dataset.id, this.dataset.name)"
+                                                class="btn-admin-secondary" style="padding:5px 9px; font-size:11px; border-radius:6px; background:#ffebee; color:#c62828; border-color:#FFCDD2;">
+                                            <i class="fa fa-trash"></i> Hapus
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 

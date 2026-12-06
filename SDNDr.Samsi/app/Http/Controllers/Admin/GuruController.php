@@ -28,12 +28,17 @@ class GuruController extends Controller
             });
         }
 
-        $daftarGuru  = $query->get();
-        $daftarMapel = MataPelajaran::aktif()->orderBy('nama_mapel')->get();
-        $daftarKelas = Kelas::orderBy('tingkat')->orderBy('nama_kelas')->get();
+        $semuaGuru          = $query->get();
+        $daftarGuruAktif    = $semuaGuru->filter(function ($g) { return (bool) $g->is_active; })->values();
+        $daftarGuruNonaktif = $semuaGuru->filter(function ($g) { return !(bool) $g->is_active; })->values();
+        $daftarGuru         = $daftarGuruAktif;
+        $daftarMapel        = MataPelajaran::aktif()->orderBy('nama_mapel')->get();
+        $daftarKelas        = Kelas::orderBy('tingkat')->orderBy('nama_kelas')->get();
 
         return view('admin.guru.index', compact(
             'daftarGuru',
+            'daftarGuruAktif',
+            'daftarGuruNonaktif',
             'daftarMapel',
             'daftarKelas'
         ));
@@ -166,6 +171,28 @@ class GuruController extends Controller
 
         return redirect()->route('admin.guru')
             ->with('success', 'Data guru "' . $guru->name . '" berhasil diperbarui.');
+    }
+
+    /**
+     * Ubah status aktif/nonaktif akun guru.
+     */
+    public function toggleStatus($id)
+    {
+        $guru = User::guru()->findOrFail($id);
+
+        if ((int) $guru->id === (int) auth()->id()) {
+            return redirect()->route('admin.guru')
+                ->with('error', 'Tidak dapat menonaktifkan akun yang sedang digunakan.');
+        }
+
+        $guru->update([
+            'is_active' => !$guru->is_active,
+        ]);
+
+        $statusLabel = $guru->is_active ? 'Aktif' : 'Nonaktif';
+
+        return redirect()->route('admin.guru')
+            ->with('success', 'Status guru "' . $guru->name . '" berhasil diubah menjadi ' . $statusLabel . '.');
     }
 
     /**

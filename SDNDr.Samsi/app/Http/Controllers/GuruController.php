@@ -159,6 +159,7 @@ class GuruController extends Controller
 
         $dataGuru = DB::table('users')
             ->where('role', 'guru')
+            ->where('is_active', true)
             ->where('id', '!=', Auth::id())
             ->get()
             ->map(function ($g) {

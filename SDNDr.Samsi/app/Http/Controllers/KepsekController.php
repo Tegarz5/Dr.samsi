@@ -13,7 +13,7 @@ class KepsekController extends Controller
     {
         try {
             $siswaRows = DB::table('siswa')->where('is_active', true)->get();
-            $daftarGuru = DB::table('users')->where('role', 'guru')->orderBy('name')->get();
+            $daftarGuru = DB::table('users')->where('role', 'guru')->where('is_active', true)->orderBy('name')->get();
             $daftarKelas = DB::table('kelas')->get()->keyBy('nama_kelas');
             $nilaiRows = DB::table('nilai')->get();
             $absensiRows = DB::table('absensi')->get();

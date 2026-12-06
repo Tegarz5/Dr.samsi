@@ -310,8 +310,8 @@ body.no-sidebar-transition .sidebar {
 
     <!-- LOGO SEKOLAH (TETAP DI ATAS) -->
     <div class="brand">
-        <div class="brand-icon">
-            <i class="fa fa-graduation-cap"></i>
+        <div class="brand-icon" style="background:#FFFFFF; border:2px solid #FFD700; padding:4px;">
+            <img src="{{ asset('Assets/Frontend/img/favicon.png') }}" alt="Logo SDN Dr. Samsi" style="width:100%; height:100%; object-fit:contain;">
         </div>
 
         <div>

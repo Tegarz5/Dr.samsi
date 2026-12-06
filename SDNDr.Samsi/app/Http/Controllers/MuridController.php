@@ -80,6 +80,7 @@ class MuridController extends Controller
     {
         $dataGuru = DB::table('users')
             ->where('role', 'guru')
+            ->where('is_active', true)
             ->get()
             ->map(function ($g) {
                 return [

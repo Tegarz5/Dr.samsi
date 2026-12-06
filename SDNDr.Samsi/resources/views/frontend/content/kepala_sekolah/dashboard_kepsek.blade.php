@@ -10,6 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Kepala Sekolah - SDN Dr. Samsi</title>
+    <link rel="shortcut icon" type="image/x-icon" href="{{ asset('Assets/Frontend/img/favicon.png') }}">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     @include('layouts.Frontend.style')
@@ -405,7 +406,9 @@
 
     <aside class="sidebar" id="kepsekSidebar">
         <div class="brand">
-            <div class="brand-icon"><i class="fa fa-graduation-cap"></i></div>
+            <div class="brand-icon" style="background:#FFFFFF; border:2px solid #FFD700; padding:4px;">
+                <img src="{{ asset('Assets/Frontend/img/favicon.png') }}" alt="Logo SDN Dr. Samsi" style="width:100%; height:100%; object-fit:contain;">
+            </div>
             <div>
                 <h3>SDN DR. SAMSI</h3>
                 <small>PORTAL AKADEMIK</small>

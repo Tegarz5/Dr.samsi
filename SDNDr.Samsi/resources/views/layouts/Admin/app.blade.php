@@ -75,12 +75,12 @@
             height: 44px;
             flex-shrink: 0;
             border-radius: 13px;
-            background: #ffcc00;
-            color: #000000;
+            background: #FFFFFF;
+            border: 2px solid #FFD700;
+            padding: 4px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
             box-shadow: 0 4px 12px rgba(0,0,0,.2);
         }
 
@@ -776,7 +776,7 @@
         <!-- LOGO SEKOLAH -->
         <div class="brand">
             <div class="brand-icon">
-                <i class="fa fa-graduation-cap"></i>
+                <img src="{{ asset('Assets/Frontend/img/favicon.png') }}" alt="Logo SDN Dr. Samsi" style="width:100%; height:100%; object-fit:contain;">
             </div>
             <div>
                 <h3>SDN DR. SAMSI</h3>
