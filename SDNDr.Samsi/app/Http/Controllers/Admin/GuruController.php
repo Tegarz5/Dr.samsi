@@ -86,7 +86,7 @@ class GuruController extends Controller
             'password.min'      => 'Password minimal 6 karakter.',
         ]);
 
-        $mapelId = $validated['mapel_id'] ?: null;
+        $mapelId = $validated['mapel_id'] ?? null;
         $kelasDiajar = $mapelId ? array_values($validated['kelas_diajar'] ?? []) : [];
         $jabatan = 'Guru Kelas';
         if ($mapelId) {
@@ -145,7 +145,7 @@ class GuruController extends Controller
             'nip.regex'         => 'NIP hanya boleh berisi angka saja (tanpa huruf atau simbol).',
         ]);
 
-        $mapelId = $validated['mapel_id'] ?: null;
+        $mapelId = $validated['mapel_id'] ?? null;
         $kelasDiajar = $mapelId ? array_values($validated['kelas_diajar'] ?? []) : [];
         $jabatan = 'Guru Kelas';
         if ($mapelId) {

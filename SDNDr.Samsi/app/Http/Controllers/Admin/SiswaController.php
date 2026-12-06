@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class SiswaController extends Controller
@@ -271,8 +272,12 @@ class SiswaController extends Controller
         $siswa = Siswa::findOrFail($id);
         $nama = $siswa->nama;
 
-        User::murid()->where('nisn', $siswa->nisn)->delete();
-        $siswa->delete();
+        DB::transaction(function () use ($siswa) {
+            DB::table('nilai')->where('siswa_id', $siswa->id)->delete();
+            DB::table('absensi')->where('siswa_id', $siswa->id)->delete();
+            User::murid()->where('nisn', $siswa->nisn)->delete();
+            $siswa->delete();
+        });
 
         return redirect()->route('admin.murid')
             ->with('success', 'Data murid "' . $nama . '" berhasil dihapus.');

@@ -1,8 +1,7 @@
-@extends('layouts.Frontend.guru')
+@extends('layouts.Admin.app')
 
 @section('title', 'Pengelolaan Nilai')
-
-@section('page-heading', 'Pengelolaan Nilai')
+@section('page-title', 'Pengelolaan Nilai')
 
 @push('styles')
 <style>
@@ -149,7 +148,7 @@
         <h3><i class="fa fa-line-chart"></i> Daftar Nilai — {{ $kelasDipilih }} ({{ $mapelDipilih }})</h3>
 
         {{-- Filter Kelas, Mapel, Semester & Tahun Ajaran --}}
-        <form method="GET" action="{{ route('guru.nilai') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <form method="GET" action="{{ route('admin.nilai') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
             <select name="kelas" class="filter-select" onchange="this.form.submit()">
                 <option value="Semua" {{ $kelasDipilih === 'Semua' ? 'selected' : '' }}>Semua Kelas</option>
                 @foreach($daftarKelas as $k)
@@ -175,7 +174,7 @@
         </form>
     </div>
 
-    <form action="{{ route('guru.nilai.simpan') }}" method="POST">
+    <form action="{{ route('admin.nilai.simpan') }}" method="POST">
         @csrf
         <input type="hidden" name="kelas" value="{{ $kelasDipilih }}">
         <input type="hidden" name="mapel" value="{{ $mapelDipilih }}">
@@ -263,7 +262,7 @@
             <button type="button" onclick="tutupModalEdit()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#888;">&times;</button>
         </div>
 
-        <form action="{{ route('guru.nilai.simpan') }}" method="POST">
+        <form action="{{ route('admin.nilai.simpan') }}" method="POST">
             @csrf
             <input type="hidden" name="kelas" value="{{ $kelasDipilih }}">
             <input type="hidden" name="mapel" value="{{ $mapelDipilih }}">

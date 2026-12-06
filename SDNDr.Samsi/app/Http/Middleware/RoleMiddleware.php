@@ -24,6 +24,16 @@ class RoleMiddleware
             ]);
         }
 
+        if (Auth::user()->is_active === false) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors([
+                'login' => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
+            ]);
+        }
+
         $userRole = Auth::user()->role;
 
         if (!in_array($userRole, $roles, true)) {

@@ -833,6 +833,12 @@
                 <span>Mata Pelajaran</span>
             </a>
 
+            <a href="{{ route('admin.nilai') }}"
+               class="menu-item {{ request()->routeIs('admin.nilai*') ? 'active' : '' }}">
+                <i class="fa fa-line-chart"></i>
+                <span>Pengelolaan Nilai</span>
+            </a>
+
             <div class="menu-label">DOKUMEN &amp; INFORMASI</div>
 
             <a href="{{ route('admin.arsip') }}"

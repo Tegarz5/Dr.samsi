@@ -24,9 +24,6 @@ class Nilai extends Model
         'nilai_akhir',
         'predikat',
         'catatan',
-        'status',
-        'verified_by',
-        'verified_at',
     ];
 
     protected $casts = [
@@ -37,7 +34,6 @@ class Nilai extends Model
         'nilai_uts'      => 'float',
         'nilai_uas'      => 'float',
         'nilai_akhir'    => 'float',
-        'verified_at'    => 'datetime',
     ];
 
     /**
@@ -54,14 +50,6 @@ class Nilai extends Model
     public function guru()
     {
         return $this->belongsTo(User::class, 'guru_id');
-    }
-
-    /**
-     * Relasi ke user verifikator.
-     */
-    public function verifikator()
-    {
-        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function getNilaiAttribute()

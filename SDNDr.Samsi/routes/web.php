@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\GuruController as AdminGuruController;
 use App\Http\Controllers\Admin\KelasController;
 use App\Http\Controllers\Admin\ArsipController;
 use App\Http\Controllers\Admin\MataPelajaranController;
+use App\Http\Controllers\Admin\NilaiController as AdminNilaiController;
 use App\Http\Controllers\Admin\PengumumanController;
 use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Murid\AbsensiMuridController;
@@ -44,11 +45,13 @@ Route::middleware('role:kepala_sekolah')->group(function () {
     Route::get('/kepala-sekolah/dashboard', [KepsekController::class, 'index'])->name('kepsek.dashboard');
     Route::post('/kepala-sekolah/supervisi', [KepsekController::class, 'storeSupervisi'])->name('kepsek.supervisi.store');
     Route::delete('/kepala-sekolah/supervisi/{id}', [KepsekController::class, 'destroySupervisi'])->name('kepsek.supervisi.destroy');
+    Route::put('/kepala-sekolah/profil', [KepsekController::class, 'updateProfile'])->name('kepsek.profil.update');
+    Route::put('/kepala-sekolah/password', [KepsekController::class, 'updatePassword'])->name('kepsek.password.update');
 });
 
 // Login & Redirect Berdasarkan Role di Database
 Route::get('login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('login', [AuthController::class, 'login'])->name('login.post');
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
 
 // =============================================
 // GURU ROUTES (Khusus role: guru)
@@ -57,10 +60,9 @@ Route::middleware('role:guru')->group(function () {
     Route::get('dashboard/guru', [GuruController::class, 'dashboard'])->name('dashboard.guru');
     Route::get('dashboard/guru/absensi', [GuruController::class, 'absensi'])->name('guru.absensi');
     Route::post('dashboard/guru/absensi/simpan', [GuruController::class, 'absensiSimpan'])->name('guru.absensi.simpan');
-    Route::get('dashboard/guru/nilai', [GuruController::class, 'nilai'])->name('guru.nilai');
-    Route::post('dashboard/guru/nilai/simpan', [GuruController::class, 'nilaiSimpan'])->name('guru.nilai.simpan');
     Route::get('dashboard/guru/ulasan', [GuruController::class, 'ulasanCreate'])->name('guru.ulasan.create');
     Route::post('dashboard/guru/ulasan', [GuruController::class, 'ulasanStore'])->name('guru.ulasan.store');
+    Route::get('dashboard/guru/supervisi', [GuruController::class, 'supervisi'])->name('guru.supervisi');
 }); // End Guru Routes
 
 // =============================================
@@ -124,6 +126,10 @@ Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function
     Route::put('murid/{id}/password', [SiswaController::class, 'updatePassword'])->name('murid.password');
     Route::post('murid/naik-kelas', [SiswaController::class, 'naikKelas'])->name('murid.naik-kelas');
     Route::delete('murid/{id}', [SiswaController::class, 'destroy'])->name('murid.destroy');
+
+    // Pengelolaan Nilai (CRUD)
+    Route::get('nilai', [AdminNilaiController::class, 'index'])->name('nilai');
+    Route::post('nilai/simpan', [AdminNilaiController::class, 'simpan'])->name('nilai.simpan');
 
     // Pengumuman Sekolah (CRUD)
     Route::get('pengumuman', [PengumumanController::class, 'index'])->name('pengumuman');

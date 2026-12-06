@@ -332,7 +332,7 @@ body.no-sidebar-transition .sidebar {
 
         <span class="profile-badge">
             <i class="fa fa-id-badge"></i>
-            GURU
+            {{ $user->isGuruMapel() ? 'GURU MAPEL' : 'GURU' }}
         </span>
     </div>
 
@@ -344,28 +344,30 @@ body.no-sidebar-transition .sidebar {
             MENU UTAMA
         </div>
 
-        <a href="{{ route('dashboard.guru') }}"
-           class="menu-item {{ request()->routeIs('dashboard.guru') ? 'active' : '' }}">
-            <i class="fa fa-home"></i>
-            <span>Dashboard</span>
-        </a>
+        @if (!$user->isGuruMapel())
+            <a href="{{ route('dashboard.guru') }}"
+               class="menu-item {{ request()->routeIs('dashboard.guru') ? 'active' : '' }}">
+                <i class="fa fa-home"></i>
+                <span>Dashboard</span>
+            </a>
 
-        <a href="{{ route('guru.absensi') }}"
-           class="menu-item {{ request()->routeIs('guru.absensi*') ? 'active' : '' }}">
-            <i class="fa fa-calendar-check-o"></i>
-            <span>Absensi Siswa</span>
-        </a>
+            <a href="{{ route('guru.absensi') }}"
+               class="menu-item {{ request()->routeIs('guru.absensi*') ? 'active' : '' }}">
+                <i class="fa fa-calendar-check-o"></i>
+                <span>Absensi Siswa</span>
+            </a>
 
-        <a href="{{ route('guru.nilai') }}"
-           class="menu-item {{ request()->routeIs('guru.nilai*') ? 'active' : '' }}">
-            <i class="fa fa-line-chart"></i>
-            <span>Pengelolaan Nilai</span>
-        </a>
+            <a href="{{ route('guru.ulasan.create') }}"
+               class="menu-item {{ request()->routeIs('guru.ulasan.*') ? 'active' : '' }}">
+                <i class="fa fa-commenting"></i>
+                <span>Ulasan Guru</span>
+            </a>
+        @endif
 
-        <a href="{{ route('guru.ulasan.create') }}"
-           class="menu-item {{ request()->routeIs('guru.ulasan.*') ? 'active' : '' }}">
-            <i class="fa fa-commenting"></i>
-            <span>Ulasan Guru</span>
+        <a href="{{ route('guru.supervisi') }}"
+           class="menu-item {{ request()->routeIs('guru.supervisi*') ? 'active' : '' }}">
+            <i class="fa fa-clipboard"></i>
+            <span>Supervisi Kepsek</span>
         </a>
 
     </div>

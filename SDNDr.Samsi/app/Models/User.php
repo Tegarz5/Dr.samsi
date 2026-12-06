@@ -54,16 +54,16 @@ class User extends Authenticatable
     public function scopeMurid($query)  { return $query->whereIn('role', ['siswa', 'murid']); }
     public function scopeKepsek($query) { return $query->where('role', 'kepala_sekolah'); }
 
-    public function isAdmin()  { return $this->role === 'admin'; }
-    public function isGuru()   { return $this->role === 'guru'; }
-    public function isMurid()  { return in_array($this->role, ['siswa', 'murid'], true); }
-    public function isKepsek() { return $this->role === 'kepala_sekolah'; }
+    public function isAdmin()     { return $this->role === 'admin'; }
+    public function isGuru()      { return $this->role === 'guru'; }
+    public function isGuruMapel() { return $this->isGuru() && !empty($this->mapel_id); }
+    public function isMurid()     { return in_array($this->role, ['siswa', 'murid'], true); }
+    public function isKepsek()    { return $this->role === 'kepala_sekolah'; }
 
     // Relasi
     public function mapel()       { return $this->belongsTo(MataPelajaran::class, 'mapel_id'); }
     public function waliKelasDi() { return $this->hasMany(Kelas::class, 'wali_kelas_id'); }
     public function evaluasi()    { return $this->hasMany(Evaluasi::class, 'guru_id'); }
-    public function uploadNilai() { return $this->hasMany(UploadNilai::class, 'guru_id'); }
     public function nilai()       { return $this->hasMany(Nilai::class, 'guru_id'); }
     public function arsip()       { return $this->hasMany(Arsip::class, 'diarsip_oleh'); }
 }

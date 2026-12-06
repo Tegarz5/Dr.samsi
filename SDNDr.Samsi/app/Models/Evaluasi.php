@@ -17,24 +17,15 @@ class Evaluasi extends Model
         'jumlah_siswa',
         'deskripsi',
         'status',
-        'catatan_admin',
-        'diproses_oleh',
-        'diproses_at',
     ];
 
     protected $casts = [
         'jumlah_siswa' => 'integer',
-        'diproses_at'  => 'datetime',
     ];
 
     public function guru()
     {
         return $this->belongsTo(User::class, 'guru_id');
-    }
-
-    public function prosesor()
-    {
-        return $this->belongsTo(User::class, 'diproses_oleh');
     }
 
     public function getStatusClassAttribute()

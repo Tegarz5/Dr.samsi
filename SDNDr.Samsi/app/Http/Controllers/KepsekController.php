@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class KepsekController extends Controller
 {
@@ -108,5 +109,44 @@ class KepsekController extends Controller
 
         return redirect()->route('kepsek.dashboard')
             ->with('success', 'Catatan supervisi berhasil dihapus.');
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'username' => ['required', 'string', 'max:100', 'regex:/^\S+$/', 'unique:users,username,' . $user->id],
+            'email'    => 'required|email|max:255|unique:users,email,' . $user->id,
+            'nip'      => ['nullable', 'string', 'max:50', 'regex:/^[0-9]+$/'],
+        ]);
+
+        $user->update($validated);
+
+        return redirect()->route('kepsek.dashboard')
+            ->with('success', 'Profil Kepala Sekolah berhasil diperbarui.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required|string',
+            'password'         => 'required|string|min:6|confirmed',
+        ]);
+
+        $user = Auth::user();
+        if (!Hash::check($request->input('current_password'), $user->password)) {
+            return redirect()->back()->withErrors([
+                'current_password' => 'Password lama tidak sesuai.',
+            ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($request->input('password')),
+        ]);
+
+        return redirect()->route('kepsek.dashboard')
+            ->with('success', 'Password Kepala Sekolah berhasil diperbarui.');
     }
 }

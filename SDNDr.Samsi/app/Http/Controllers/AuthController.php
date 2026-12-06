@@ -51,7 +51,7 @@ class AuthController extends Controller
         }
 
         $passwordInput = $request->input('password');
-        $passwordValid = Hash::check($passwordInput, $user->password) || $passwordInput === $user->password;
+        $passwordValid = Hash::check($passwordInput, $user->password);
 
         if (!$passwordValid) {
             return back()
@@ -79,7 +79,9 @@ class AuthController extends Controller
             case 'admin':
                 return redirect()->route('admin.dashboard');
             case 'guru':
-                return redirect()->route('dashboard.guru');
+                return $user->isGuruMapel()
+                    ? redirect()->route('guru.supervisi')
+                    : redirect()->route('dashboard.guru');
             case 'siswa':
             case 'murid':
                 return redirect()->route('dashboard.murid');

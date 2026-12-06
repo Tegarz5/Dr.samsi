@@ -433,6 +433,10 @@
                 <i class="fa fa-clipboard"></i>
                 <span>Supervisi Guru</span>
             </a>
+            <a href="#section-akun" class="menu-item">
+                <i class="fa fa-lock"></i>
+                <span>Profil &amp; Keamanan</span>
+            </a>
         </div>
 
         <div class="sidebar-logout">
@@ -614,6 +618,59 @@
                         </table>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="supervisi-grid" id="section-akun" style="margin-top:24px; grid-template-columns: repeat(2, 1fr);">
+            <div class="panel-card">
+                <h2><i class="fa fa-user-circle" style="color:#b80000; margin-right:6px;"></i> Profil Kepala Sekolah</h2>
+                <form action="{{ route('kepsek.profil.update') }}" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="form-group">
+                        <label>Nama Lengkap</label>
+                        <input type="text" name="name" class="form-control-custom" value="{{ old('name', auth()->user()->name) }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Username Login</label>
+                        <input type="text" name="username" class="form-control-custom" value="{{ old('username', auth()->user()->username) }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" class="form-control-custom" value="{{ old('email', auth()->user()->email) }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>NIP</label>
+                        <input type="text" name="nip" class="form-control-custom" value="{{ old('nip', auth()->user()->nip) }}" inputmode="numeric" pattern="[0-9]*">
+                    </div>
+                    <button type="submit" class="btn-red">Simpan Profil</button>
+                </form>
+            </div>
+
+            <div class="panel-card">
+                <h2><i class="fa fa-key" style="color:#b80000; margin-right:6px;"></i> Ganti Password</h2>
+                @if ($errors->any())
+                    <div class="alert-box alert-err">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+                <form action="{{ route('kepsek.password.update') }}" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="form-group">
+                        <label>Password Lama</label>
+                        <input type="password" name="current_password" class="form-control-custom" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password Baru (Minimal 6 karakter)</label>
+                        <input type="password" name="password" class="form-control-custom" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Konfirmasi Password Baru</label>
+                        <input type="password" name="password_confirmation" class="form-control-custom" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn-red">Update Password</button>
+                </form>
             </div>
         </div>
 

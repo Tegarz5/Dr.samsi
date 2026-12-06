@@ -407,31 +407,6 @@
 
         {{-- KARTU NILAI --}}
 
-        <div class="action-card">
-
-            <div class="action-icon icon-nilai">
-                <i class="fa fa-line-chart"></i>
-            </div>
-
-            <h3>Pengelolaan Nilai</h3>
-
-            <p>
-                Input, perbarui, dan rekap nilai tugas, ujian,
-                serta nilai mata pelajaran siswa.
-            </p>
-
-            <a href="{{ route('guru.nilai') }}"
-               class="action-button button-nilai">
-
-                <i class="fa fa-pencil-square-o"></i>
-                Kelola Nilai
-                <i class="fa fa-arrow-right"></i>
-
-            </a>
-
-        </div>
-
-
         {{-- KARTU ULASAN --}}
 
         <div class="action-card">
@@ -452,6 +427,33 @@
 
                 <i class="fa fa-pencil"></i>
                 Isi Form Ulasan
+                <i class="fa fa-arrow-right"></i>
+
+            </a>
+
+        </div>
+
+
+        {{-- KARTU SUPERVISI KEPALA SEKOLAH --}}
+
+        <div class="action-card">
+
+            <div class="action-icon icon-absensi">
+                <i class="fa fa-clipboard"></i>
+            </div>
+
+            <h3>Supervisi Kepala Sekolah</h3>
+
+            <p>
+                Lihat hasil evaluasi, skor penilaian, dan catatan
+                supervisi dari Kepala Sekolah.
+            </p>
+
+            <a href="{{ route('guru.supervisi') }}"
+               class="action-button button-absensi">
+
+                <i class="fa fa-eye"></i>
+                Lihat Supervisi
                 <i class="fa fa-arrow-right"></i>
 
             </a>

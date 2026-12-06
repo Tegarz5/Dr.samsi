@@ -46,6 +46,24 @@
                            style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
                 </div>
 
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Jenis Guru *</label>
+                    <select id="tambahJenisGuru" onchange="toggleMapelSelect('tambah')" class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="kelas" {{ old('mapel_id') ? '' : 'selected' }}>Wali Kelas / Guru Kelas</option>
+                        <option value="mapel" {{ old('mapel_id') ? 'selected' : '' }}>Guru Mata Pelajaran Khusus</option>
+                    </select>
+                </div>
+
+                <div id="tambahMapelWrap" style="margin-bottom:14px; {{ old('mapel_id') ? '' : 'display:none;' }}">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Mata Pelajaran Khusus *</label>
+                    <select name="mapel_id" id="tambahGuruMapel" class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="">-- Pilih Mata Pelajaran --</option>
+                        @foreach($daftarMapel as $m)
+                            <option value="{{ $m->id }}" {{ old('mapel_id') == $m->id ? 'selected' : '' }}>{{ $m->nama_mapel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div style="margin-bottom:18px;">
                     <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Password *</label>
                     <input type="password" name="password" required minlength="6"
@@ -219,6 +237,25 @@
                 </div>
             </div>
 
+            <div style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:180px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:5px;">Jenis Guru *</label>
+                    <select id="editJenisGuru" onchange="toggleMapelSelect('edit')" class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="kelas">Wali Kelas / Guru Kelas</option>
+                        <option value="mapel">Guru Mata Pelajaran Khusus</option>
+                    </select>
+                </div>
+                <div id="editMapelWrap" style="flex:1; min-width:180px; display:none;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:5px;">Mata Pelajaran Khusus *</label>
+                    <select name="mapel_id" id="editGuruMapel" class="form-control" style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="">-- Pilih Mata Pelajaran --</option>
+                        @foreach($daftarMapel as $m)
+                            <option value="{{ $m->id }}">{{ $m->nama_mapel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
             <div style="display:flex; justify-content:flex-end; gap:10px;">
                 <button type="button" onclick="document.getElementById('modalEditGuru').style.display='none';" class="btn-admin-secondary">Batal</button>
                 <button type="submit" class="btn-admin-primary"><i class="fa fa-save"></i> Simpan Perubahan</button>
@@ -263,6 +300,20 @@
 
 @push('scripts')
 <script>
+    function toggleMapelSelect(prefix) {
+        var jenis = document.getElementById(prefix + 'JenisGuru').value;
+        var wrap = document.getElementById(prefix + 'MapelWrap');
+        var select = document.getElementById(prefix + 'GuruMapel');
+        if (jenis === 'mapel') {
+            wrap.style.display = 'block';
+            select.required = true;
+        } else {
+            wrap.style.display = 'none';
+            select.required = false;
+            select.value = '';
+        }
+    }
+
     function bukaModalEditGuru(btn) {
         var id = btn.getAttribute('data-id');
         document.getElementById('formEditGuru').action = '{{ url("/admin/guru") }}/' + id;
@@ -271,6 +322,11 @@
         document.getElementById('editGuruEmail').value = btn.getAttribute('data-email') || '';
         document.getElementById('editGuruNip').value = btn.getAttribute('data-nip') || '';
         document.getElementById('editGuruActive').value = btn.getAttribute('data-active') || '1';
+
+        var mapelId = btn.getAttribute('data-mapel-id') || '';
+        document.getElementById('editJenisGuru').value = mapelId ? 'mapel' : 'kelas';
+        document.getElementById('editGuruMapel').value = mapelId;
+        toggleMapelSelect('edit');
 
         document.getElementById('modalEditGuru').style.display = 'flex';
     }

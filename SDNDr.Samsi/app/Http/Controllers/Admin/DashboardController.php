@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengumuman;
-use App\Models\UploadNilai;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -20,17 +19,7 @@ class DashboardController extends Controller
         $totalMapel      = Schema::hasTable('mata_pelajaran') ? DB::table('mata_pelajaran')->where('is_active', true)->count() : 0;
         $totalArsip      = Schema::hasTable('arsip') ? DB::table('arsip')->count() : 0;
         $totalPengumuman = Schema::hasTable('pengumuman') ? DB::table('pengumuman')->count() : 0;
-        $uploadPending   = DB::table('upload_nilai')->where('status', 'menunggu')->count();
         $evalBaru        = DB::table('evaluasi')->where('status', 'menunggu')->count();
-
-        try {
-            $uploadTerbaru = UploadNilai::with('guru')
-                ->orderBy('created_at', 'desc')
-                ->limit(5)
-                ->get();
-        } catch (\Throwable $e) {
-            $uploadTerbaru = collect();
-        }
 
         $agenda = Schema::hasTable('pengumuman')
             ? Pengumuman::orderBy('tanggal', 'desc')
@@ -88,8 +77,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', compact(
             'totalSiswa', 'totalGuru', 'totalRombel',
             'totalMapel', 'totalArsip', 'totalPengumuman',
-            'uploadPending', 'evalBaru',
-            'uploadTerbaru', 'agenda', 'notifikasiTerbaru'
+            'evalBaru', 'agenda', 'notifikasiTerbaru'
         ));
     }
 }
